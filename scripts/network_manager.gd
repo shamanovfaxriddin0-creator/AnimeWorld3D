@@ -271,7 +271,8 @@ func _server_apply_player_damage(peer_id: int, player_target: Node3D, attacker_n
     var allowed_damage := 42 if source.is_in_group("bosses") else 8
     if amount > allowed_damage:
         return
-    if source.global_position.distance_to(player_target.global_position) > max_distance:
+    var authoritative_range := 12.0 if source.is_in_group("bosses") else 2.6
+    if source.global_position.distance_to(player_target.global_position) > authoritative_range:
         return
     var hit_key := "%d:%s" % [peer_id, attacker_name]
     var now_msec := Time.get_ticks_msec()
