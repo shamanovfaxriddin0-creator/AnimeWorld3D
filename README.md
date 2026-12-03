@@ -124,3 +124,6 @@ The Sea Beast now exposes network health and accepts the same host-validated ene
 
 
 Sea Beast AI simulation now runs on the host in LAN multiplayer. The host periodically broadcasts its position and facing; clients interpolate toward that state and do not independently run target selection or attack logic. This is movement replication, not a full authoritative boat/remote-player targeting system: the host currently selects targets from its locally available player nodes, and remote boat occupancy is not yet replicated.
+
+
+Multiplayer player-state packets now include the boolean boat-occupancy state. The host can select a replicated remote avatar marked as boating as a Sea Beast target, and its attacks use the existing remote-avatar damage path. Boat transforms themselves are not yet replicated as independent entities; the remote avatar position is used as the encounter target.
