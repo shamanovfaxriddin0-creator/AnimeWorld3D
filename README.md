@@ -4,7 +4,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 
 ## Prototype
 - Procedurally generated starter island, trees, and lighting
-- Third-person player controller (WASD / arrow keys)
+- Third-person player controller with camera-relative movement (WASD / arrow keys), orbit camera, and adjustable pitch
 - Jump, two unlockable weapons, three-hit combo attacks, and an original elemental burst ability
 - Three starter-island raiders with chase AI, melee attacks, and health
 - Island Overlord boss with 300 HP, a boss health HUD, telegraphed ground slam, and heavy melee attacks
@@ -41,9 +41,12 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - K: switch between unlocked weapons
 - Shift: sprint
 - Q: dash
+- Hold right mouse button and move mouse: orbit camera
+- Android: drag in the upper-right screen area to orbit the camera
 - HUD buttons: purchase Heavy Blade for 100 coins and switch weapons
 - Android touchscreen: SWAP button switches between unlocked weapons
 - Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, Overlord Nova, hold-to-sprint, and Dash buttons; controls resize on orientation or viewport changes
+- Android camera: drag the upper-right play area to rotate the third-person camera; action buttons remain separate
 
 ## Multiplayer
 The network manager is only a connection foundation. Internet multiplayer still needs authoritative gameplay, player spawning/replication, and a reachable server.
