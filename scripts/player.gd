@@ -72,6 +72,7 @@ var mobile_controls: CanvasLayer
 var health_bar: ProgressBar
 var energy_bar: ProgressBar
 var status_label: Label
+var combo_label: Label
 var left_arm_pivot: Node3D
 var right_arm_pivot: Node3D
 var left_leg_pivot: Node3D
@@ -148,6 +149,8 @@ func _physics_process(delta: float) -> void:
     combo_window = maxf(0.0, combo_window - delta)
     if combo_window <= 0.0:
         combo_step = 0
+        if is_instance_valid(combo_label):
+            combo_label.visible = false
 
     var x_axis := Input.get_axis("ui_left", "ui_right")
     var z_axis := Input.get_axis("ui_up", "ui_down")
@@ -575,6 +578,16 @@ func _switch_weapon() -> void:
     _save_game()
     print("Equipped: ", "Heavy Blade" if equipped_weapon == 1 else "Starter Sword")
 
+func _update_combo_feedback() -> void:
+    if not is_instance_valid(combo_label):
+        return
+    combo_label.visible = true
+    combo_label.text = "COMBO  %d / 3" % combo_step
+    combo_label.add_theme_color_override("font_color", Color(1.0, 0.36, 0.18) if combo_step == 3 else Color(1.0, 0.82, 0.30))
+    combo_label.scale = Vector2.ONE * (1.18 if combo_step == 3 else 1.0)
+    var tween := create_tween()
+    tween.tween_property(combo_label, "scale", Vector2.ONE, 0.12)
+
 func _basic_attack() -> void:
     if attack_timer > 0:
         return
@@ -582,6 +595,7 @@ func _basic_attack() -> void:
         combo_step = 0
     combo_step = (combo_step % 3) + 1
     combo_window = 1.15
+    _update_combo_feedback()
     attack_timer = 0.48 if equipped_weapon == 0 else 0.68
     var damage := 16 if equipped_weapon == 0 else 24
     var radius := 3.0 if equipped_weapon == 0 else 3.4
@@ -1194,6 +1208,22 @@ func _build_status_hud() -> void:
     xp_bar.value = xp
     xp_bar.show_percentage = false
     layer.add_child(xp_bar)
+
+    combo_label = Label.new()
+    combo_label.anchor_left = 0.5
+    combo_label.anchor_right = 0.5
+    combo_label.offset_left = -110
+    combo_label.offset_right = 110
+    combo_label.offset_top = 112
+    combo_label.offset_bottom = 148
+    combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    combo_label.add_theme_font_size_override("font_size", 23)
+    combo_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.30))
+    combo_label.add_theme_color_override("font_shadow_color", Color(0.04, 0.025, 0.08, 0.9))
+    combo_label.add_theme_constant_override("shadow_offset_x", 2)
+    combo_label.add_theme_constant_override("shadow_offset_y", 2)
+    combo_label.visible = false
+    layer.add_child(combo_label)
 
     quest_label = Label.new()
     quest_label.anchor_left = 1.0
