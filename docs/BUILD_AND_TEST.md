@@ -39,4 +39,4 @@ A green CI run is a useful import/startup gate. It does not prove gameplay corre
 
 ## Current release status
 
-No Android export preset, signing configuration, verified APK, physical-device test report, or successful CI run is claimed by this document yet. The CI workflow becomes evidence only after GitHub Actions actually runs it.
+A Godot 4.4.1 import and headless main-scene smoke-test run succeeded in GitHub Actions for code commit `3ebf64bb9bcc51fbf355acab4236991956cf9a9d`. Later documentation-only commits may trigger new runs. No Android export preset, signing configuration, verified APK, or physical-device test report is claimed yet.
