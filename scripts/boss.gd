@@ -13,6 +13,8 @@ var player: CharacterBody3D
 var attack_cooldown := 2.0
 var slam_cooldown := 6.0
 var slam_windup := 0.0
+var slam_duration := 1.25
+var home_position := Vector3.ZERO
 var is_dying := false
 var animation_clock := 0.0
 var body_material: StandardMaterial3D
@@ -28,6 +30,7 @@ func _ready() -> void:
     add_to_group("enemies")
     if frost_variant:
         health = 500
+    home_position = global_position
     _build_boss()
     _build_boss_hud()
 
@@ -43,17 +46,24 @@ func _physics_process(delta: float) -> void:
         if not players.is_empty():
             player = players[0] as CharacterBody3D
 
+    if is_instance_valid(boss_hud_layer) and is_instance_valid(player):
+        boss_hud_layer.visible = global_position.distance_to(player.global_position) <= 24.0
+
     if slam_windup > 0.0:
         slam_windup = maxf(0.0, slam_windup - delta)
         velocity.x = 0.0
         velocity.z = 0.0
         if is_instance_valid(warning_ring):
-            var progress := (1.25 - slam_windup) / 1.25
+            var progress := (slam_duration - slam_windup) / slam_duration
             warning_ring.scale = Vector3.ONE * (0.15 + clampf(progress, 0.0, 1.0) * 0.85)
         if slam_windup <= 0.0:
             _execute_slam()
     elif is_instance_valid(player):
-        var offset := player.global_position - global_position
+        if player.global_position.distance_to(home_position) > 45.0:
+            velocity.x = 0.0
+            velocity.z = 0.0
+        else:
+            var offset := player.global_position - global_position
         offset.y = 0.0
         var distance := offset.length()
         if distance > MELEE_RANGE:
@@ -135,6 +145,7 @@ func _make_sphere(point: Vector3, size: Vector3, color: Color) -> void:
 func _build_boss_hud() -> void:
     boss_hud_layer = CanvasLayer.new()
     boss_hud_layer.layer = 5
+    boss_hud_layer.visible = false
     get_tree().current_scene.add_child(boss_hud_layer)
     var panel := PanelContainer.new()
     panel.anchor_left = 0.5
@@ -171,7 +182,8 @@ func _melee_attack() -> void:
 
 func _begin_slam() -> void:
     slam_cooldown = 10.0 if frost_variant else 8.0
-    slam_windup = 1.8 if frost_variant else 1.25
+    slam_duration = 1.8 if frost_variant else 1.25
+    slam_windup = slam_duration
     velocity = Vector3.ZERO
     warning_ring = MeshInstance3D.new()
     var ring_mesh := TorusMesh.new()
