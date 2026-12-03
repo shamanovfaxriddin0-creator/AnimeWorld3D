@@ -17,6 +17,7 @@ func _ready() -> void:
     _make_enemies()
     _make_boss()
     _make_frost_raiders()
+    _make_frost_boss()
     _make_hud()
 
 func _make_lighting() -> void:
@@ -345,3 +346,11 @@ func _make_frost_raiders() -> void:
         enemy.frost_variant = true
         enemy.position = spawn_points[i]
         add_child(enemy)
+
+func _make_frost_boss() -> void:
+    var boss := CharacterBody3D.new()
+    boss.name = "FrostEmperor"
+    boss.set_script(BOSS_SCRIPT)
+    boss.frost_variant = true
+    boss.position = Vector3(100.0, 2.0, -23.0)
+    add_child(boss)
