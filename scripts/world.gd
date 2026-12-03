@@ -313,8 +313,8 @@ func _make_frost_island() -> void:
     add_child(shrine)
 
 func _make_travel_portals() -> void:
-    _spawn_portal(Vector3(30.0, 0.0, 0.0), Vector3(70.0, 1.5, 0.0), "Frost Island")
-    _spawn_portal(Vector3(70.0, 0.0, 0.0), Vector3(30.0, 1.5, 0.0), "Starter Island")
+    _spawn_portal(Vector3(30.0, 0.0, 0.0), Vector3(74.0, 1.5, 0.0), "Frost Island")
+    _spawn_portal(Vector3(70.0, 0.0, 0.0), Vector3(34.0, 1.5, 0.0), "Starter Island")
 
 func _spawn_portal(point: Vector3, destination: Vector3, destination_name: String) -> void:
     var portal := Area3D.new()
