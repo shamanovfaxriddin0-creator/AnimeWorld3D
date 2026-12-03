@@ -9,6 +9,12 @@ var attack_timer := 0.0
 var combo_window := 0.0
 var combo_step := 0
 var sword_root: Node3D
+var sword_blade: MeshInstance3D
+var sword_guard: MeshInstance3D
+var heavy_blade_unlocked := false
+var equipped_weapon := 0
+var buy_weapon_button: Button
+var equip_weapon_button: Button
 var power_timer := 0.0
 var energy := 100
 var max_energy := 100
@@ -76,6 +82,8 @@ func _physics_process(delta: float) -> void:
         _elemental_burst()
     if Input.is_key_just_pressed(KEY_I):
         _toggle_inventory()
+    if Input.is_key_just_pressed(KEY_K):
+        _switch_weapon()
 
     move_and_slide()
 
@@ -85,6 +93,7 @@ func _build_mobile_controls() -> void:
     mobile_controls.attack_pressed.connect(_basic_attack)
     mobile_controls.power_pressed.connect(_elemental_burst)
     mobile_controls.jump_pressed.connect(_jump)
+    mobile_controls.weapon_switch_pressed.connect(_switch_weapon)
 
 func _jump() -> void:
     if is_on_floor():
@@ -203,36 +212,34 @@ func _build_camera() -> void:
 
 func _build_sword() -> void:
     sword_root = Node3D.new()
-    sword_root.name = "StarterSword"
+    sword_root.name = "WeaponVisual"
     sword_root.position = Vector3(0.02, -0.70, -0.10)
     sword_root.rotation_degrees.z = -12
     right_arm_pivot.add_child(sword_root)
 
-    var blade := MeshInstance3D.new()
+    sword_blade = MeshInstance3D.new()
     var blade_mesh := BoxMesh.new()
     blade_mesh.size = Vector3(0.10, 0.92, 0.055)
-    blade.mesh = blade_mesh
-    blade.position = Vector3(0, -0.52, -0.02)
+    sword_blade.mesh = blade_mesh
+    sword_blade.position = Vector3(0, -0.52, -0.02)
     var blade_material := StandardMaterial3D.new()
-    blade_material.albedo_color = Color(0.72, 0.86, 1.0)
     blade_material.metallic = 0.82
     blade_material.roughness = 0.22
     blade_material.emission_enabled = true
-    blade_material.emission = Color(0.12, 0.28, 0.48)
-    blade.material_override = blade_material
-    sword_root.add_child(blade)
+    sword_blade.material_override = blade_material
+    sword_root.add_child(sword_blade)
 
-    var guard := MeshInstance3D.new()
+    sword_guard = MeshInstance3D.new()
     var guard_mesh := BoxMesh.new()
     guard_mesh.size = Vector3(0.34, 0.075, 0.10)
-    guard.mesh = guard_mesh
-    guard.position = Vector3(0, -0.06, -0.02)
+    sword_guard.mesh = guard_mesh
+    sword_guard.position = Vector3(0, -0.06, -0.02)
     var gold := StandardMaterial3D.new()
     gold.albedo_color = Color(0.95, 0.68, 0.18)
     gold.metallic = 0.72
     gold.roughness = 0.28
-    guard.material_override = gold
-    sword_root.add_child(guard)
+    sword_guard.material_override = gold
+    sword_root.add_child(sword_guard)
 
     var grip := MeshInstance3D.new()
     var grip_mesh := CylinderMesh.new()
@@ -245,6 +252,50 @@ func _build_sword() -> void:
     grip_material.albedo_color = Color(0.16, 0.08, 0.045)
     grip.material_override = grip_material
     sword_root.add_child(grip)
+    _refresh_weapon_visual()
+
+func _refresh_weapon_visual() -> void:
+    if not is_instance_valid(sword_blade) or not is_instance_valid(sword_guard):
+        return
+    var blade_mesh := sword_blade.mesh as BoxMesh
+    var guard_mesh := sword_guard.mesh as BoxMesh
+    var blade_material := sword_blade.material_override as StandardMaterial3D
+    if equipped_weapon == 1:
+        sword_root.name = "HeavyBlade"
+        blade_mesh.size = Vector3(0.17, 1.18, 0.075)
+        sword_blade.position = Vector3(0, -0.64, -0.02)
+        blade_material.albedo_color = Color(0.78, 0.34, 0.20)
+        blade_material.emission = Color(0.52, 0.10, 0.035)
+        guard_mesh.size = Vector3(0.44, 0.10, 0.12)
+    else:
+        sword_root.name = "StarterSword"
+        blade_mesh.size = Vector3(0.10, 0.92, 0.055)
+        sword_blade.position = Vector3(0, -0.52, -0.02)
+        blade_material.albedo_color = Color(0.72, 0.86, 1.0)
+        blade_material.emission = Color(0.12, 0.28, 0.48)
+        guard_mesh.size = Vector3(0.34, 0.075, 0.10)
+
+func _purchase_heavy_blade() -> void:
+    if heavy_blade_unlocked:
+        return
+    if coins < 100:
+        print("You need 100 coins to buy the Heavy Blade.")
+        return
+    coins -= 100
+    heavy_blade_unlocked = true
+    equipped_weapon = 1
+    _refresh_weapon_visual()
+    _update_status_hud()
+    print("Heavy Blade unlocked and equipped!")
+
+func _switch_weapon() -> void:
+    if not heavy_blade_unlocked:
+        print("Unlock the Heavy Blade first.")
+        return
+    equipped_weapon = 1 - equipped_weapon
+    _refresh_weapon_visual()
+    _update_status_hud()
+    print("Equipped: ", "Heavy Blade" if equipped_weapon == 1 else "Starter Sword")
 
 func _basic_attack() -> void:
     if attack_timer > 0:
@@ -253,27 +304,29 @@ func _basic_attack() -> void:
         combo_step = 0
     combo_step = (combo_step % 3) + 1
     combo_window = 1.15
-    attack_timer = 0.48
-    var damage := 16
-    var radius := 3.0
+    attack_timer = 0.48 if equipped_weapon == 0 else 0.68
+    var damage := 16 if equipped_weapon == 0 else 24
+    var radius := 3.0 if equipped_weapon == 0 else 3.4
     if combo_step == 2:
-        damage = 20
-        radius = 3.3
+        damage = 20 if equipped_weapon == 0 else 30
+        radius = 3.3 if equipped_weapon == 0 else 3.8
     elif combo_step == 3:
-        damage = 28
-        radius = 3.8
+        damage = 28 if equipped_weapon == 0 else 42
+        radius = 3.8 if equipped_weapon == 0 else 4.3
     _play_sword_swing(combo_step)
     _spawn_attack_effect(combo_step)
     _damage_enemies(damage, radius, 0.25)
     print("Sword combo ", combo_step, " | Damage: ", damage)
 
 func _play_sword_swing(step: int) -> void:
-    if not is_instance_valid(right_arm_pivot):
+    if not is_instance_valid(sword_root):
         return
-    var target := -1.0 if step == 1 else (0.85 if step == 2 else -1.35)
+    var target := -1.05 if step == 1 else (0.72 if step == 2 else -1.42)
+    if equipped_weapon == 1:
+        target *= 0.82
     var tween := create_tween()
-    tween.tween_property(right_arm_pivot, "rotation:x", target, 0.10)
-    tween.tween_property(right_arm_pivot, "rotation:x", 0.0, 0.20)
+    tween.tween_property(sword_root, "rotation:z", target, 0.12)
+    tween.tween_property(sword_root, "rotation:z", deg_to_rad(-12.0), 0.24)
 
 func _elemental_burst() -> void:
     if power_timer > 0 or energy < 20: return
@@ -416,6 +469,18 @@ func _build_status_hud() -> void:
     inventory_button.pressed.connect(_toggle_inventory)
     layer.add_child(inventory_button)
 
+    buy_weapon_button = Button.new()
+    buy_weapon_button.text = "BUY HEAVY BLADE (100 COINS)"
+    buy_weapon_button.position = Vector2(270, 216)
+    buy_weapon_button.pressed.connect(_purchase_heavy_blade)
+    layer.add_child(buy_weapon_button)
+
+    equip_weapon_button = Button.new()
+    equip_weapon_button.text = "SWITCH WEAPON [K]"
+    equip_weapon_button.position = Vector2(270, 254)
+    equip_weapon_button.pressed.connect(_switch_weapon)
+    layer.add_child(equip_weapon_button)
+
     inventory_panel = PanelContainer.new()
     inventory_panel.position = Vector2(20, 260)
     inventory_panel.custom_minimum_size = Vector2(220, 130)
@@ -438,12 +503,18 @@ func _update_status_hud() -> void:
         energy_bar.max_value = max_energy
         energy_bar.value = energy
     if is_instance_valid(status_label):
-        status_label.text = "LV %d  |  HP %d/%d  |  EN %d/%d  |  COINS %d" % [level, health, max_health, energy, max_energy, coins]
+        var weapon_name := "Heavy Blade" if equipped_weapon == 1 else "Starter Sword"
+        status_label.text = "LV %d  |  HP %d/%d  |  EN %d/%d  |  COINS %d  |  %s" % [level, health, max_health, energy, max_energy, coins, weapon_name]
     if is_instance_valid(xp_bar):
         xp_bar.max_value = _xp_to_next_level()
         xp_bar.value = xp
     if is_instance_valid(potion_button):
         potion_button.disabled = int(inventory.get("Small Potion", 0)) <= 0 or health >= max_health
+    if is_instance_valid(buy_weapon_button):
+        buy_weapon_button.disabled = heavy_blade_unlocked or coins < 100
+        buy_weapon_button.text = "HEAVY BLADE UNLOCKED" if heavy_blade_unlocked else "BUY HEAVY BLADE (100 COINS)"
+    if is_instance_valid(equip_weapon_button):
+        equip_weapon_button.disabled = not heavy_blade_unlocked
 
 func _spawn_attack_effect(step: int = 1) -> void:
     var slash := MeshInstance3D.new()
