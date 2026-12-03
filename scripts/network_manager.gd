@@ -17,6 +17,7 @@ var peer_defeat_timestamps: Dictionary = {}
 var server_player_health: Dictionary = {}
 var server_player_max_health: Dictionary = {}
 var server_session_coins: Dictionary = {}
+var server_session_potions: Dictionary = {}
 var server_heavy_blade_unlocked: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
 var peer_motion_samples: Dictionary = {}
@@ -539,6 +540,8 @@ func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "", c
         return
     if peer_id != 1:
         server_session_coins[peer_id] = mini(int(server_session_coins.get(peer_id, 0)) + safe_coins, 100000000)
+        if safe_item == "Small Potion":
+            server_session_potions[peer_id] = mini(int(server_session_potions.get(peer_id, 0)) + 1, 9999)
     if peer_id == 1:
         _grant_local_combat_reward(safe_xp, safe_coins, safe_item, counts_as_raider)
     elif multiplayer.get_peers().has(peer_id):
@@ -597,6 +600,41 @@ func award_boss_party_reward(boss_name: String, fallback_peer_id: int, xp: int, 
         award_combat_reward(top_peer_id, xp_remainder, coin_remainder)
 
 @rpc("any_peer", "call_remote", "reliable")
+func server_request_small_potion_use() -> void:
+    if not multiplayer.is_server():
+        return
+    var sender_id := multiplayer.get_remote_sender_id()
+    if sender_id <= 1 or not multiplayer.get_peers().has(sender_id):
+        return
+    if not server_player_health.has(sender_id) or not server_player_max_health.has(sender_id):
+        return
+    var potion_count := int(server_session_potions.get(sender_id, 0))
+    var current_health := int(server_player_health.get(sender_id, 0))
+    var maximum_health := int(server_player_max_health.get(sender_id, 0))
+    if potion_count <= 0 or maximum_health <= 0 or current_health <= 0 or current_health >= maximum_health:
+        return
+    potion_count -= 1
+    var healed_health := mini(maximum_health, current_health + 40)
+    server_session_potions[sender_id] = potion_count
+    server_player_health[sender_id] = healed_health
+    rpc_id(sender_id, "receive_server_potion_use", potion_count, healed_health)
+
+@rpc("any_peer", "call_remote", "reliable")
+func receive_server_potion_use(new_count: int, new_health: int) -> void:
+    if multiplayer.is_server() or multiplayer.get_remote_sender_id() != 1:
+        return
+    var players := get_tree().get_nodes_in_group("players")
+    if players.is_empty() or not is_instance_valid(players[0]):
+        return
+    if players[0].has_method("apply_server_potion_use"):
+        players[0].call("apply_server_potion_use", clampi(new_count, 0, 9999), clampi(new_health, 0, 20000))
+
+func request_small_potion_use() -> void:
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer or multiplayer.is_server():
+        return
+    rpc_id(1, "server_request_small_potion_use")
+
+@rpc("any_peer", "call_remote", "reliable")
 func server_request_heavy_blade_purchase() -> void:
     if not multiplayer.is_server():
         return
@@ -652,6 +690,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
     server_player_health.erase(peer_id)
     server_player_max_health.erase(peer_id)
     server_session_coins.erase(peer_id)
+    server_session_potions.erase(peer_id)
     server_heavy_blade_unlocked.erase(peer_id)
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
