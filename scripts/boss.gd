@@ -33,14 +33,15 @@ func _refresh_target() -> void:
     var nearest: CharacterBody3D
     var nearest_distance := INF
     for candidate in get_tree().get_nodes_in_group("players"):
-        if not candidate is CharacterBody3D or not is_instance_valid(candidate):
+        var target := candidate as CharacterBody3D
+        if not is_instance_valid(target):
             continue
-        if candidate.get("is_defeated") == true:
+        if target.get("is_defeated") == true:
             continue
-        var distance := global_position.distance_squared_to(candidate.global_position)
+        var distance := global_position.distance_squared_to(target.global_position)
         if distance < nearest_distance:
             nearest_distance = distance
-            nearest = candidate
+            nearest = target
     player = nearest
 
 func _ready() -> void:
