@@ -595,14 +595,8 @@ func _grant_local_combat_reward(xp: int, coins: int, item: String, counts_as_rai
     if players.is_empty():
         return
     var player := players[0]
-    if xp > 0 and player.has_method("gain_xp"):
-        player.call("gain_xp", xp)
-    if coins > 0 and player.has_method("add_coins"):
-        player.call("add_coins", coins)
-    if not item.is_empty() and player.has_method("add_item"):
-        player.call("add_item", item, 1)
-    if counts_as_raider and player.has_method("on_raider_defeated"):
-        player.call("on_raider_defeated")
+    if player.has_method("apply_authoritative_combat_reward"):
+        player.call("apply_authoritative_combat_reward", xp, coins, item, counts_as_raider)
 
 func _on_peer_connected(peer_id: int) -> void:
     status_changed.emit("Player %d joined | %d/%d slots" % [peer_id, remote_players.size() + 1, MAX_CLIENTS])
