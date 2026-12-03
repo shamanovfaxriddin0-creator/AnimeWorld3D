@@ -20,6 +20,7 @@ const MAX_SAVED_LEVEL := 999
 const MAX_SAVED_ITEM_COUNT := 9999
 const ALLOWED_SAVE_ITEMS := ["Small Potion", "Sea Scale", "Frost Crown", "Overlord Core", "Flame Core", "Sky Core"]
 
+var _key_states: Dictionary = {}
 var attack_timer := 0.0
 var dash_timer := 0.0
 var dash_cooldown := 0.0
@@ -191,30 +192,44 @@ func _physics_process(delta: float) -> void:
         _basic_attack()
     if Input.is_key_pressed(KEY_E):
         _elemental_burst()
-    if Input.is_key_just_pressed(KEY_I):
+    if _key_just_pressed(KEY_I):
         _toggle_inventory()
-    if Input.is_key_just_pressed(KEY_F):
+    if _key_just_pressed(KEY_F):
         _interact_nearby()
-    if Input.is_key_just_pressed(KEY_K):
+    if _key_just_pressed(KEY_K):
         _switch_weapon()
-    if Input.is_key_just_pressed(KEY_R):
+    if _key_just_pressed(KEY_R):
         _overlord_nova()
-    if Input.is_key_just_pressed(KEY_T):
+    if _key_just_pressed(KEY_T):
         _ice_nova()
-    if Input.is_key_just_pressed(KEY_Y):
+    if _key_just_pressed(KEY_Y):
         _fire_nova()
-    if Input.is_key_just_pressed(KEY_U):
+    if _key_just_pressed(KEY_U):
         _sky_nova()
-    if Input.is_key_just_pressed(KEY_G):
+    if _key_just_pressed(KEY_G):
         _summon_ice_dragon()
     sprinting = Input.is_key_pressed(KEY_SHIFT) or sprinting
-    if Input.is_key_just_released(KEY_SHIFT):
+    if _key_just_released(KEY_SHIFT):
         sprinting = false
-    if Input.is_key_just_pressed(KEY_Q):
+    if _key_just_pressed(KEY_Q):
         _dash()
 
     if not is_boating:
         move_and_slide()
+
+func _key_just_pressed(keycode: int) -> bool:
+	var key_name := str(keycode)
+	var pressed := Input.is_key_pressed(keycode)
+	var was_pressed: bool = _key_states.get(key_name, false)
+	_key_states[key_name] = pressed
+	return pressed and not was_pressed
+
+func _key_just_released(keycode: int) -> bool:
+	var key_name := str(keycode)
+	var pressed := Input.is_key_pressed(keycode)
+	var was_pressed: bool = _key_states.get(key_name, false)
+	_key_states[key_name] = pressed
+	return was_pressed and not pressed
 
 func _build_mobile_controls() -> void:
     mobile_controls = MOBILE_CONTROLS.new()
