@@ -6,6 +6,8 @@ const MAX_HEALTH := 300
 const MELEE_RANGE := 3.2
 const SLAM_RANGE := 7.0
 
+var frost_variant := false
+
 var health := MAX_HEALTH
 var player: CharacterBody3D
 var attack_cooldown := 2.0
@@ -24,6 +26,8 @@ var boss_hud_layer: CanvasLayer
 
 func _ready() -> void:
     add_to_group("enemies")
+    if frost_variant:
+        health = 500
     _build_boss()
     _build_boss_hud()
 
@@ -75,15 +79,15 @@ func _physics_process(delta: float) -> void:
 
 func _build_boss() -> void:
     body_material = StandardMaterial3D.new()
-    body_material.albedo_color = Color(0.20, 0.10, 0.31)
-    body_material.metallic = 0.22
+    body_material.albedo_color = Color(0.16, 0.48, 0.68) if frost_variant else Color(0.20, 0.10, 0.31)
+    body_material.metallic = 0.32 if frost_variant else 0.22
     body_material.roughness = 0.62
     _make_capsule(0.72, 1.55, Vector3(0, 1.48, 0), body_material)
-    _make_sphere(Vector3(0, 2.72, 0), Vector3(0.62, 0.66, 0.58), Color(0.68, 0.48, 0.38))
-    _make_sphere(Vector3(0, 3.08, 0.02), Vector3(0.67, 0.30, 0.62), Color(0.075, 0.045, 0.12))
-    _make_sphere(Vector3(-0.23, 2.78, -0.49), Vector3(0.09, 0.09, 0.045), Color(1.0, 0.10, 0.025))
+    _make_sphere(Vector3(0, 2.72, 0), Vector3(0.62, 0.66, 0.58), Color(0.68, 0.84, 0.92) if frost_variant else Color(0.68, 0.48, 0.38))
+    _make_sphere(Vector3(0, 3.08, 0.02), Vector3(0.67, 0.30, 0.62), Color(0.06, 0.18, 0.28) if frost_variant else Color(0.075, 0.045, 0.12))
+    _make_sphere(Vector3(-0.23, 2.78, -0.49), Vector3(0.09, 0.09, 0.045), Color(0.20, 0.92, 1.0) if frost_variant else Color(1.0, 0.10, 0.025))
     _make_sphere(Vector3(0.23, 2.78, -0.49), Vector3(0.09, 0.09, 0.045), Color(1.0, 0.10, 0.025))
-    _make_sphere(Vector3(-0.43, 3.22, 0.02), Vector3(0.16, 0.43, 0.15), Color(0.78, 0.16, 0.08))
+    _make_sphere(Vector3(-0.43, 3.22, 0.02), Vector3(0.16, 0.43, 0.15), Color(0.30, 0.82, 1.0) if frost_variant else Color(0.78, 0.16, 0.08))
     _make_sphere(Vector3(0.43, 3.22, 0.02), Vector3(0.16, 0.43, 0.15), Color(0.78, 0.16, 0.08))
 
     left_arm = Node3D.new()
@@ -143,12 +147,12 @@ func _build_boss_hud() -> void:
     var stack := VBoxContainer.new()
     panel.add_child(stack)
     boss_status = Label.new()
-    boss_status.text = "ISLAND OVERLORD  |  300 / 300"
+    boss_status.text = "FROST EMPEROR  |  500 / 500" if frost_variant else "ISLAND OVERLORD  |  300 / 300"
     boss_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     stack.add_child(boss_status)
     health_fill = ProgressBar.new()
     health_fill.custom_minimum_size = Vector2(350, 18)
-    health_fill.max_value = MAX_HEALTH
+    health_fill.max_value = 500 if frost_variant else MAX_HEALTH
     health_fill.value = health
     health_fill.show_percentage = false
     stack.add_child(health_fill)
@@ -157,30 +161,30 @@ func _update_boss_hud() -> void:
     if is_instance_valid(health_fill):
         health_fill.value = health
     if is_instance_valid(boss_status):
-        boss_status.text = "ISLAND OVERLORD  |  %d / %d" % [health, MAX_HEALTH]
+        boss_status.text = "%s  |  %d / %d" % ["FROST EMPEROR" if frost_variant else "ISLAND OVERLORD", health, 500 if frost_variant else MAX_HEALTH]
 
 func _melee_attack() -> void:
     attack_cooldown = 2.0
     _play_attack_motion()
     if is_instance_valid(player) and player.has_method("take_damage"):
-        player.take_damage(16)
+        player.take_damage(22 if frost_variant else 16)
 
 func _begin_slam() -> void:
-    slam_cooldown = 8.0
-    slam_windup = 1.25
+    slam_cooldown = 10.0 if frost_variant else 8.0
+    slam_windup = 1.8 if frost_variant else 1.25
     velocity = Vector3.ZERO
     warning_ring = MeshInstance3D.new()
     var ring_mesh := TorusMesh.new()
-    ring_mesh.inner_radius = 6.6
-    ring_mesh.outer_radius = 7.0
+    ring_mesh.inner_radius = 8.5 if frost_variant else 6.6
+    ring_mesh.outer_radius = 9.0 if frost_variant else 7.0
     warning_ring.mesh = ring_mesh
     warning_ring.rotation_degrees.x = 90
     warning_ring.position = Vector3(0, 0.10, 0)
     var warning_material := StandardMaterial3D.new()
-    warning_material.albedo_color = Color(1.0, 0.18, 0.025, 0.75)
+    warning_material.albedo_color = Color(0.25, 0.82, 1.0, 0.75) if frost_variant else Color(1.0, 0.18, 0.025, 0.75)
     warning_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     warning_material.emission_enabled = true
-    warning_material.emission = Color(1.0, 0.08, 0.01)
+    warning_material.emission = Color(0.08, 0.55, 1.0) if frost_variant else Color(1.0, 0.08, 0.01)
     warning_ring.material_override = warning_material
     warning_ring.scale = Vector3.ONE * 0.15
     add_child(warning_ring)
@@ -191,8 +195,8 @@ func _execute_slam() -> void:
     if is_instance_valid(player):
         var offset := player.global_position - global_position
         offset.y = 0.0
-        if offset.length() <= 7.0 and player.has_method("take_damage"):
-            player.take_damage(28)
+        if offset.length() <= (9.0 if frost_variant else 7.0) and player.has_method("take_damage"):
+            player.take_damage(36 if frost_variant else 28)
     var shockwave := MeshInstance3D.new()
     var mesh := TorusMesh.new()
     mesh.inner_radius = 0.7
@@ -201,9 +205,9 @@ func _execute_slam() -> void:
     shockwave.rotation_degrees.x = 90
     shockwave.global_position = global_position + Vector3(0, 0.15, 0)
     var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(1.0, 0.30, 0.06)
+    mat.albedo_color = Color(0.30, 0.82, 1.0) if frost_variant else Color(1.0, 0.30, 0.06)
     mat.emission_enabled = true
-    mat.emission = Color(1.0, 0.12, 0.015)
+    mat.emission = Color(0.08, 0.55, 1.0) if frost_variant else Color(1.0, 0.12, 0.015)
     shockwave.material_override = mat
     get_tree().current_scene.add_child(shockwave)
     var tween := shockwave.create_tween()
@@ -234,7 +238,7 @@ func take_damage(amount: int) -> void:
     if is_instance_valid(body_material):
         body_material.albedo_color = Color(0.95, 0.42, 0.24)
         var flash := create_tween()
-        flash.tween_property(body_material, "albedo_color", Color(0.20, 0.10, 0.31), 0.18)
+        flash.tween_property(body_material, "albedo_color", Color(0.16, 0.48, 0.68) if frost_variant else Color(0.20, 0.10, 0.31), 0.18)
     if health <= 0:
         _die()
 
@@ -264,11 +268,11 @@ func _show_victory_ui() -> void:
     title.add_theme_font_size_override("font_size", 28)
     stack.add_child(title)
     var reward := Label.new()
-    reward.text = "ISLAND OVERLORD DEFEATED"
+    reward.text = "FROST EMPEROR DEFEATED" if frost_variant else "ISLAND OVERLORD DEFEATED"
     reward.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     stack.add_child(reward)
     var loot := Label.new()
-    loot.text = "+250 XP   +150 COINS   OVERLORD CORE"
+    loot.text = "+500 XP   +300 COINS   FROST CROWN" if frost_variant else "+250 XP   +150 COINS   OVERLORD CORE"
     loot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     stack.add_child(loot)
 
@@ -280,11 +284,11 @@ func _die() -> void:
     _show_victory_ui()
     if is_instance_valid(player):
         if player.has_method("gain_xp"):
-            player.gain_xp(250)
+            player.gain_xp(500 if frost_variant else 250)
         if player.has_method("add_coins"):
-            player.add_coins(150)
+            player.add_coins(300 if frost_variant else 150)
         if player.has_method("add_item"):
-            player.add_item("Overlord Core", 1)
+            player.add_item("Frost Crown" if frost_variant else "Overlord Core", 1)
     var tween := create_tween()
     tween.set_parallel(true)
     tween.tween_property(self, "scale", Vector3(0.1, 0.1, 0.1), 0.7)
