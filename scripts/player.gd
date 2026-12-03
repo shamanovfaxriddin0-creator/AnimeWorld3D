@@ -515,6 +515,10 @@ func _can_spend_progression_locally() -> bool:
     return false
 
 func _purchase_heavy_blade() -> void:
+    if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server():
+        if has_node("/root/NetworkManager"):
+            NetworkManager.request_heavy_blade_purchase()
+        return
     if not _can_spend_progression_locally():
         return
     if heavy_blade_unlocked:
@@ -529,6 +533,17 @@ func _purchase_heavy_blade() -> void:
     _update_status_hud()
     _save_game()
     print("Heavy Blade unlocked and equipped!")
+
+func apply_server_heavy_blade_purchase(new_coin_balance: int) -> void:
+    if new_coin_balance < 0 or new_coin_balance > MAX_SAVED_COINS:
+        return
+    coins = new_coin_balance
+    heavy_blade_unlocked = true
+    equipped_weapon = 1
+    _refresh_weapon_visual()
+    _update_status_hud()
+    _save_game()
+    print("Heavy Blade purchased from the host server!")
 
 func _switch_weapon() -> void:
     if not heavy_blade_unlocked:
