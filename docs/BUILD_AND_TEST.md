@@ -1,0 +1,42 @@
+# Build, test, and release checklist
+
+## Automated validation
+
+Every push and pull request runs the Godot 4.4.1 CI workflow:
+
+1. Imports the project in headless editor mode.
+2. Loads the configured main scene and runs a short headless smoke test.
+3. Fails the workflow if Godot exits with an import, parse, or startup error.
+
+A green CI run is a useful import/startup gate. It does not prove gameplay correctness, multiplayer security, visual quality, or Android device performance.
+
+## Local editor test
+
+1. Install Godot 4.4.1 (or verify compatibility before changing engine versions).
+2. Clone the repository and open the project folder in Godot.
+3. Let the editor finish importing resources.
+4. Run the main scene (F6) and the project (F5).
+5. Check the Output and Debugger panels for parse errors, runtime errors, and physics warnings.
+
+## Multiplayer test matrix
+
+- Two Android/desktop clients on the same Wi-Fi: host, join, move, leave, reconnect.
+- Try each boss and ordinary enemy with both host and remote player.
+- Verify shared enemy/boss HP and reward attribution.
+- Verify heavy-blade purchase, potion use, ability unlock and elemental ability energy.
+- Verify dash costs 18 energy, cannot be spammed, and rejected requests do not move the client.
+- Test host shutdown and client disconnect during combat and while aboard the boat.
+
+## Android release gate
+
+- Install matching Godot export templates, Android SDK, build-tools, platform-tools, and a supported JDK.
+- Configure an Android export preset and unique application ID.
+- Configure release signing outside source control; never commit keystores or passwords.
+- Export a debug APK first, install it on physical devices, and inspect logs.
+- Test touch controls, safe areas, orientation changes, save/load, suspend/resume, memory use, heat, and sustained frame pacing.
+- Profile Ultra, High, Balanced, and Performance settings on representative hardware before selecting defaults.
+- Build and sign the release artifact only after the above gates pass.
+
+## Current release status
+
+No Android export preset, signing configuration, verified APK, physical-device test report, or successful CI run is claimed by this document yet. The CI workflow becomes evidence only after GitHub Actions actually runs it.
