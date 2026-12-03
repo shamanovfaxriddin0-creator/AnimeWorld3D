@@ -19,6 +19,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Coin counter and inventory panel (press I), with usable Small Potions that restore 40 HP
 - Heavy Blade shop unlock (100 coins), weapon switching, and distinct damage/cooldown profiles
 - Raiders have a 35% chance to drop a Small Potion on defeat
+- Local progression save: level, XP, coins, health/energy, inventory, weapon unlock/equip state, and Overlord Nova unlock are saved every 10 seconds and when the app is paused or closed
 - ENet host/join networking foundation
 
 This is an original project inspired by the broad anime-adventure RPG genre. It does not use Blox Fruits branding, maps, models, artwork, or proprietary code.
