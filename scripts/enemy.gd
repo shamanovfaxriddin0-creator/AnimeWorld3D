@@ -178,6 +178,8 @@ func _die() -> void:
             player.gain_xp(25)
         if player.has_method("add_coins"):
             player.add_coins(5)
+        if randf() < 0.35 and player.has_method("add_item"):
+            player.add_item("Small Potion", 1)
     var tween := create_tween()
     tween.set_parallel(true)
     tween.tween_property(self, "scale", Vector3(0.1, 0.1, 0.1), 0.28)
