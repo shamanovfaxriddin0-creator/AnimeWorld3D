@@ -836,9 +836,17 @@ func _overlord_nova() -> void:
     print("OVERLORD NOVA! 70 damage in an 8m radius.")
 
 func add_item(item_name: String, amount: int = 1, authoritative: bool = false) -> void:
-    if amount <= 0 or (not authoritative and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server()):
+    if not ALLOWED_SAVE_ITEMS.has(item_name):
+        push_warning("Rejected unknown inventory item: %s" % item_name)
         return
-    inventory[item_name] = int(inventory.get(item_name, 0)) + amount
+    if amount <= 0 or amount > MAX_SAVED_ITEM_COUNT:
+        return
+    if not authoritative and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server():
+        return
+    var current_count := int(inventory.get(item_name, 0))
+    if current_count < 0 or current_count > MAX_SAVED_ITEM_COUNT - amount:
+        return
+    inventory[item_name] = current_count + amount
     _refresh_inventory_ui()
     _save_game()
 
