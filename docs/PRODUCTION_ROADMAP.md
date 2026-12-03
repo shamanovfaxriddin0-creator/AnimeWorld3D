@@ -67,3 +67,40 @@ Prioritize a polished, testable vertical slice before expanding the world. Do no
 
 ### Android export preparation
 An unsigned-secret-free Android export preset is committed for landscape arm64 APK preparation. Matching Godot export templates, Android SDK/JDK configuration, an actual debug export, and physical-device QA are still outstanding.
+
+## Engineering audit — 2026-12-03
+
+### Current repository findings
+- The playable prototype is currently assembled procedurally from GDScript. The player controller is a large, multi-responsibility script; movement, combat inputs, progression, inventory, save/load, HUD and ability orchestration need to be separated into focused components.
+- The world bootstrap script owns construction of most regions and actors. Move reusable content into scenes and data Resources so world composition is not coupled to one long setup script.
+- The mobile controls now include an analog virtual joystick, separate camera-drag input, action buttons, responsive viewport layout, and focus/pause cleanup. This is an input foundation, not yet a full configurable control-layout system.
+- The current renderer is GL Compatibility for Android. The existing Ultra preset is a quality target and must be measured on real devices; it is not evidence of Ultra frame rate or final art quality.
+- LAN multiplayer has useful host-side validation, but the project roadmap's server-authority limitations remain: client-owned movement/physics and session-only progression are not production online-game security.
+
+### Architecture patterns to adopt (study, do not copy wholesale)
+- **Composition and focused systems:** split player movement, health, combat, abilities, inventory, progression, persistence and presentation into independently testable components.
+- **Data-driven content:** represent weapon, enemy, ability, quest, loot and region definitions as typed Godot Resources rather than growing hard-coded conditionals.
+- **State machines:** give player and enemy locomotion/combat explicit states (idle, move, attack, hurt, dodge, death) so actions cannot overlap accidentally.
+- **Authoritative simulation:** keep gameplay-critical health, damage, rewards, cooldowns and movement validation on the host/server; clients send intent, not trusted outcomes.
+- **World performance:** use region/chunk activation, LOD, instancing, visibility/occlusion strategies and pooled transient effects; profile before increasing draw distance or decorative density.
+- **Quality gates:** add automated tests for gameplay rules and repeatable device checks for input, save/load, memory, heat and frame pacing.
+
+### Public technical references reviewed
+These repositories are engineering references only; their game content and assets are not being copied:
+- Tactical Slash — MIT-licensed original code, with separately licensed third-party assets; focused folders for grid, units, battle, controllers, camera, UI, effects and tests: https://github.com/sion-rgb/tactical-slash
+- Project Meridian — data-driven Resource definitions and composition-oriented architecture for a third-person open-world RPG: https://github.com/hamilto8/gemini_open_world_rpg
+- VoidQuest — procedural world generation, chunk streaming and LAN multiplayer patterns: https://github.com/alex-pyslar/VoidQuest
+- BreadbinEngine — modular third-person action-RPG framework and configurable weapon movesets: https://github.com/CornflakeWoof/BreadbinEngine
+
+Before adopting any implementation, verify its exact license and engine-version compatibility. No proprietary game code, models, textures, animations or other assets are to be copied.
+
+### Immediate implementation order
+1. Split the player controller into movement/input, combat/abilities, progression/inventory and persistence components while preserving current gameplay.
+2. Convert enemy/ability/weapon/quest configuration into typed Resources and add focused headless tests.
+3. Replace placeholder procedural character geometry with an original rigged character and animation pipeline; add original environment assets.
+4. Profile and optimize a single polished island on physical Android devices before expanding visual density.
+5. Harden multiplayer so server authority covers movement, combat, rewards and persistent player identity before any public online launch.
+
+### Latest Android build record
+The Android arm64 debug APK workflow for commit 3006edf8 completed successfully on 2026-12-03. Its uploaded artifact is named `AnimeWorld3D-Android-debug` (about 26.9 MB; retained for 7 days by GitHub Actions). This proves that the configured debug export completed; it does not prove installation/runtime correctness, release signing, final graphics quality or physical-device performance. Workflow: https://github.com/shamanovfaxriddin0-creator/AnimeWorld3D/actions/runs/47148805669
+
