@@ -18,14 +18,14 @@ func interact(player: Variant) -> void:
     if is_instance_valid(rider) and rider == player:
         player.is_boating = false
         player.active_boat = null
-        player.global_position = global_position + Vector3(2.2, 1.0, 0)
+        player.global_position = global_position + Vector3(-4.0, 1.85, 0)
         rider = null
         speed = 0.0
         return
     rider = player
     player.active_boat = self
     player.is_boating = true
-    player.global_position = global_position + Vector3(0, 1.15, 0)
+    player.global_position = global_position + Vector3(0, 0.28, 0)
     player.velocity = Vector3.ZERO
 
 func drive(direction: Vector3, delta: float) -> void:
@@ -40,10 +40,10 @@ func drive(direction: Vector3, delta: float) -> void:
         speed = move_toward(speed, 0.0, acceleration * 0.45 * delta)
     rotation.y = heading
     global_position += -global_transform.basis.z * speed * delta
-    global_position.y = -0.35 + sin(Time.get_ticks_msec() * 0.0018) * 0.12
+    global_position.y = -1.85 + sin(Time.get_ticks_msec() * 0.0018) * 0.12
     wake_clock += delta
     if is_instance_valid(rider):
-        rider.global_position = global_position + Vector3(0, 1.15, 0)
+        rider.global_position = global_position + Vector3(0, 0.28, 0)
         rider.velocity = Vector3.ZERO
 
 func _build_boat() -> void:
