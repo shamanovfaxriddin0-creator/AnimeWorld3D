@@ -19,6 +19,8 @@ var boss_status: Label
 var left_arm: Node3D
 var right_arm: Node3D
 var warning_ring: MeshInstance3D
+var attack_motion_active := false
+var boss_hud_layer: CanvasLayer
 
 func _ready() -> void:
     add_to_group("enemies")
@@ -42,7 +44,8 @@ func _physics_process(delta: float) -> void:
         velocity.x = 0.0
         velocity.z = 0.0
         if is_instance_valid(warning_ring):
-            warning_ring.scale = Vector3.ONE * (1.0 + (6.0 - slam_windup) * 0.72)
+            var progress := (1.25 - slam_windup) / 1.25
+            warning_ring.scale = Vector3.ONE * (0.15 + clampf(progress, 0.0, 1.0) * 0.85)
         if slam_windup <= 0.0:
             _execute_slam()
     elif is_instance_valid(player):
@@ -126,9 +129,9 @@ func _make_sphere(point: Vector3, size: Vector3, color: Color) -> void:
     add_child(visual)
 
 func _build_boss_hud() -> void:
-    var layer := CanvasLayer.new()
-    layer.layer = 5
-    add_child(layer)
+    boss_hud_layer = CanvasLayer.new()
+    boss_hud_layer.layer = 5
+    get_tree().current_scene.add_child(boss_hud_layer)
     var panel := PanelContainer.new()
     panel.anchor_left = 0.5
     panel.anchor_right = 0.5
@@ -136,7 +139,7 @@ func _build_boss_hud() -> void:
     panel.offset_right = 190
     panel.offset_top = 18
     panel.offset_bottom = 78
-    layer.add_child(panel)
+    boss_hud_layer.add_child(panel)
     var stack := VBoxContainer.new()
     panel.add_child(stack)
     boss_status = Label.new()
@@ -168,8 +171,8 @@ func _begin_slam() -> void:
     velocity = Vector3.ZERO
     warning_ring = MeshInstance3D.new()
     var ring_mesh := TorusMesh.new()
-    ring_mesh.inner_radius = 2.2
-    ring_mesh.outer_radius = 2.45
+    ring_mesh.inner_radius = 6.6
+    ring_mesh.outer_radius = 7.0
     warning_ring.mesh = ring_mesh
     warning_ring.rotation_degrees.x = 90
     warning_ring.position = Vector3(0, 0.10, 0)
@@ -179,6 +182,7 @@ func _begin_slam() -> void:
     warning_material.emission_enabled = true
     warning_material.emission = Color(1.0, 0.08, 0.01)
     warning_ring.material_override = warning_material
+    warning_ring.scale = Vector3.ONE * 0.15
     add_child(warning_ring)
 
 func _execute_slam() -> void:
@@ -209,15 +213,17 @@ func _execute_slam() -> void:
 func _play_attack_motion() -> void:
     if not is_instance_valid(right_arm):
         return
+    attack_motion_active = true
     var tween := create_tween()
     tween.tween_property(right_arm, "rotation:x", -0.95, 0.18)
     tween.tween_property(right_arm, "rotation:x", 0.0, 0.32)
+    tween.tween_callback(func(): attack_motion_active = false)
 
 func _animate_boss() -> void:
     var swing := sin(animation_clock * 5.0) * 0.22 if Vector2(velocity.x, velocity.z).length() > 0.2 else 0.0
     if is_instance_valid(left_arm):
         left_arm.rotation.x = lerpf(left_arm.rotation.x, swing, 0.12)
-    if is_instance_valid(right_arm) and slam_windup <= 0.0:
+    if is_instance_valid(right_arm) and slam_windup <= 0.0 and not attack_motion_active:
         right_arm.rotation.x = lerpf(right_arm.rotation.x, -swing, 0.12)
 
 func take_damage(amount: int) -> void:
@@ -232,9 +238,46 @@ func take_damage(amount: int) -> void:
     if health <= 0:
         _die()
 
+func _show_victory_ui() -> void:
+    var layer := get_tree().current_scene
+    if not is_instance_valid(layer):
+        return
+    var ui_layer := CanvasLayer.new()
+    ui_layer.layer = 8
+    layer.add_child(ui_layer)
+    var panel := PanelContainer.new()
+    panel.anchor_left = 0.5
+    panel.anchor_top = 0.5
+    panel.anchor_right = 0.5
+    panel.anchor_bottom = 0.5
+    panel.offset_left = -190
+    panel.offset_top = -78
+    panel.offset_right = 190
+    panel.offset_bottom = 78
+    ui_layer.add_child(panel)
+    var stack := VBoxContainer.new()
+    stack.add_theme_constant_override("separation", 8)
+    panel.add_child(stack)
+    var title := Label.new()
+    title.text = "VICTORY!"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 28)
+    stack.add_child(title)
+    var reward := Label.new()
+    reward.text = "ISLAND OVERLORD DEFEATED"
+    reward.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    stack.add_child(reward)
+    var loot := Label.new()
+    loot.text = "+250 XP   +150 COINS   OVERLORD CORE"
+    loot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    stack.add_child(loot)
+
 func _die() -> void:
     is_dying = true
     velocity = Vector3.ZERO
+    if is_instance_valid(boss_hud_layer):
+        boss_hud_layer.visible = false
+    _show_victory_ui()
     if is_instance_valid(player):
         if player.has_method("gain_xp"):
             player.gain_xp(250)
