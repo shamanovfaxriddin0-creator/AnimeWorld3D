@@ -821,8 +821,19 @@ func _refresh_inventory_ui() -> void:
         sky_core_button.disabled = sky_nova_unlocked or int(inventory.get("Sky Core", 0)) < 1
         sky_core_button.text = "SKY NOVA UNLOCKED" if sky_nova_unlocked else "USE SKY CORE: UNLOCK SKY NOVA"
 
-func apply_server_damage(amount: int) -> void:
-    take_damage(clampi(amount, 1, 50))
+func apply_server_health(current_health: int) -> void:
+    var safe_health := clampi(current_health, 0, max_health)
+    health = safe_health
+    if health <= 0 and not is_defeated:
+        is_defeated = true
+        respawn_timer = RESPAWN_DELAY
+        velocity = Vector3.ZERO
+        sprinting = false
+    elif health > 0:
+        is_defeated = false
+        respawn_timer = 0.0
+    _update_status_hud()
+    _save_game()
 
 func take_damage(amount: int) -> void:
     if amount <= 0 or is_defeated:
