@@ -92,8 +92,15 @@ func apply_network_state(current_health: int, is_defeated: bool) -> void:
         visible = false
 
 func _attack_player() -> void:
-    if is_instance_valid(target) and target.has_method("take_damage"):
+    if not is_instance_valid(target):
+        return
+    if target.has_method("take_damage"):
         target.take_damage(20)
+    elif multiplayer.is_server():
+        for peer_id in NetworkManager.remote_players.keys():
+            if NetworkManager.remote_players[peer_id] == target:
+                NetworkManager._server_apply_player_damage(int(peer_id), target, String(name), 20, 5.0)
+                break
         var wave := MeshInstance3D.new()
         var ring := TorusMesh.new()
         ring.inner_radius = 1.5
