@@ -54,7 +54,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$HOME/.config/godot"
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
@@ -62,7 +62,7 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/debug_keystore = "$HOME/.android/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_password = "android"
+          export/android/debug_keystore_pass = "android"
           EOF
 
       - name: Import project resources
@@ -83,7 +83,18 @@ jobs:
               "keystore/debug_password=": 'keystore/debug_password="android"',
           }
           lines = [next((v for k, v in values.items() if line.startswith(k)), line) for line in lines]
-          p.write_text("\\n".join(lines) + "\\n")
+          p.write_text("\n".join(lines) + "\n")
+          PY
+          python3 - <<'PY'
+          import configparser
+          from pathlib import Path
+          cfg = configparser.ConfigParser(interpolation=None)
+          cfg.read("export_presets.cfg")
+          assert cfg.get("preset.0", "platform") == "Android", "Android export preset did not parse"
+          assert cfg.get("preset.0.options", "keystore/debug").strip('"') == str(Path.home() / ".android/debug.keystore")
+          assert cfg.get("preset.0.options", "keystore/debug_user").strip('"') == "androiddebugkey"
+          assert cfg.get("preset.0.options", "keystore/debug_password").strip('"') == "android"
+          print("Android export preset parsed and debug signing fields verified.")
           PY
           godot --headless --verbose --path . --export-debug "Android" build/AnimeWorld3D-debug.apk
           test -s build/AnimeWorld3D-debug.apk
