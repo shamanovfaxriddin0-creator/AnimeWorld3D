@@ -150,3 +150,7 @@ Loading a local save now bounds the player level and XP, derives maximum health/
 ### Multiplayer transaction safety
 
 Until a server-owned inventory and currency transaction protocol is available, clients cannot locally purchase the Heavy Blade or consume potions/cores/crowns to unlock abilities while connected to a remote host. Offline play and the host remain available. This deliberately fails closed rather than trusting client-side coin/item balances; full multiplayer shop and item use require authoritative server-side balance and inventory state.
+
+### Inventory grant validation
+
+The shared inventory grant method now accepts only the existing game-item allowlist, rejects non-positive or oversized grant amounts, and prevents stacks from exceeding 9,999. This protects local/offline inventory operations and the host reward-application path from accidental unknown-item or overflow grants. It does not make client inventory authoritative or provide persistent server accounts.
