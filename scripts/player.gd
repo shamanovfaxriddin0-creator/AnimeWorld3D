@@ -52,6 +52,8 @@ var frost_button: Button
 var dragon_button: Button
 var dragon_cooldown := 0.0
 var active_ice_dragon: Variant
+var is_boating := false
+var active_boat: Node3D
 var xp_bar: ProgressBar
 var mobile_controls: CanvasLayer
 var health_bar: ProgressBar
@@ -125,21 +127,25 @@ func _physics_process(delta: float) -> void:
     var camera_forward := Vector3(camera_basis.z.x, 0.0, camera_basis.z.z).normalized()
     var move_dir := (camera_right * x_axis + camera_forward * z_axis).normalized()
     var current_speed := SPRINT_SPEED if sprinting and energy > 0 else MOVE_SPEED
-    if dash_timer > 0.0:
-        velocity.x = dash_direction.x * DASH_SPEED
-        velocity.z = dash_direction.z * DASH_SPEED
-    elif move_dir.length() > 0.01:
-        velocity.x = move_dir.x * current_speed
-        velocity.z = move_dir.z * current_speed
-        rotation.y = atan2(-move_dir.x, -move_dir.z)
+    if is_boating and is_instance_valid(active_boat):
+        active_boat.drive(move_dir, delta)
+        velocity = Vector3.ZERO
     else:
-        velocity.x = move_toward(velocity.x, 0, MOVE_SPEED * 5.0 * delta)
-        velocity.z = move_toward(velocity.z, 0, MOVE_SPEED * 5.0 * delta)
+        if dash_timer > 0.0:
+            velocity.x = dash_direction.x * DASH_SPEED
+            velocity.z = dash_direction.z * DASH_SPEED
+        elif move_dir.length() > 0.01:
+            velocity.x = move_dir.x * current_speed
+            velocity.z = move_dir.z * current_speed
+            rotation.y = atan2(-move_dir.x, -move_dir.z)
+        else:
+            velocity.x = move_toward(velocity.x, 0, MOVE_SPEED * 5.0 * delta)
+            velocity.z = move_toward(velocity.z, 0, MOVE_SPEED * 5.0 * delta)
 
-    if not is_on_floor():
-        velocity.y -= GRAVITY * delta
-    elif Input.is_action_just_pressed("ui_accept"):
-        velocity.y = JUMP_SPEED
+        if not is_on_floor():
+            velocity.y -= GRAVITY * delta
+        elif Input.is_action_just_pressed("ui_accept"):
+            velocity.y = JUMP_SPEED
 
     if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_J):
         _basic_attack()
@@ -163,7 +169,8 @@ func _physics_process(delta: float) -> void:
     if Input.is_key_just_pressed(KEY_Q):
         _dash()
 
-    move_and_slide()
+    if not is_boating:
+        move_and_slide()
 
 func _build_mobile_controls() -> void:
     mobile_controls = MOBILE_CONTROLS.new()
@@ -179,6 +186,21 @@ func _build_mobile_controls() -> void:
     mobile_controls.interact_pressed.connect(_interact_nearby)
 
 func _interact_nearby() -> void:
+    if is_boating and is_instance_valid(active_boat):
+        active_boat.interact(self)
+        return
+    var closest_boat: Node3D
+    var boat_distance := 5.5
+    for boat in get_tree().get_nodes_in_group("boats"):
+        if not is_instance_valid(boat):
+            continue
+        var distance := global_position.distance_to(boat.global_position)
+        if distance <= boat_distance:
+            boat_distance = distance
+            closest_boat = boat
+    if is_instance_valid(closest_boat):
+        closest_boat.interact(self)
+        return
     var closest_npc: Node3D
     var closest_distance := 5.0
     for npc in get_tree().get_nodes_in_group("quest_npcs"):
