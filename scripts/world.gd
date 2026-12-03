@@ -1,12 +1,14 @@
 extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
 
 func _ready() -> void:
     _make_lighting()
     _make_water()
     _make_island()
     _make_player()
+    _make_enemies()
     _make_hud()
 
 func _make_lighting() -> void:
@@ -189,3 +191,16 @@ func _make_hud() -> void:
     label.add_theme_font_size_override("font_size", 18)
     label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
     layer.add_child(label)
+
+func _make_enemies() -> void:
+    var spawn_points := [
+        Vector3(8, 1.2, -8),
+        Vector3(-10, 1.2, -12),
+        Vector3(13, 1.2, 8)
+    ]
+    for i in range(spawn_points.size()):
+        var enemy := CharacterBody3D.new()
+        enemy.name = "IslandRaider_%d" % (i + 1)
+        enemy.set_script(ENEMY_SCRIPT)
+        enemy.position = spawn_points[i]
+        add_child(enemy)
