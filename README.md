@@ -20,6 +20,7 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Space: jump
 - Left mouse / J: attack
 - E: elemental burst
+- Android touchscreen: on-screen directional pad, attack, power, and jump buttons
 
 ## Multiplayer
 The network manager is only a connection foundation. Internet multiplayer still needs authoritative gameplay, player spawning/replication, and a reachable server.
