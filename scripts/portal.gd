@@ -37,7 +37,7 @@ func _build_portal_visual() -> void:
     add_child(core)
 
     var label := Label3D.new()
-    label.text = "FROST GATE"
+    label.text = "TO " + destination_name.to_upper()
     label.position = Vector3(0, 3.65, 0)
     label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     label.font_size = 32
