@@ -223,7 +223,8 @@ func _execute_slam() -> void:
     shockwave.material_override = mat
     get_tree().current_scene.add_child(shockwave)
     var tween := shockwave.create_tween()
-    tween.tween_property(shockwave, "scale", Vector3(7.0, 7.0, 7.0), 0.42)
+    var shockwave_radius := 9.0 if frost_variant else 7.0
+    tween.tween_property(shockwave, "scale", Vector3.ONE * shockwave_radius, 0.42)
     tween.tween_callback(shockwave.queue_free)
 
 func _play_attack_motion() -> void:
