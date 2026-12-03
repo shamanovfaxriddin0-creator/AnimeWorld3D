@@ -3,14 +3,17 @@ extends CharacterBody3D
 const MOVE_SPEED := 7.0
 const JUMP_SPEED := 6.0
 const GRAVITY := 18.0
+const MOBILE_CONTROLS = preload("res://scripts/mobile_controls.gd")
 
 var attack_timer := 0.0
 var power_timer := 0.0
 var energy := 100
+var mobile_controls: CanvasLayer
 
 func _ready() -> void:
     _build_body()
     _build_camera()
+    _build_mobile_controls()
 
 func _physics_process(delta: float) -> void:
     attack_timer = maxf(0.0, attack_timer - delta)
@@ -43,6 +46,17 @@ func _physics_process(delta: float) -> void:
         _elemental_burst()
 
     move_and_slide()
+
+func _build_mobile_controls() -> void:
+    mobile_controls = MOBILE_CONTROLS.new()
+    get_tree().root.add_child.call_deferred(mobile_controls)
+    mobile_controls.attack_pressed.connect(_basic_attack)
+    mobile_controls.power_pressed.connect(_elemental_burst)
+    mobile_controls.jump_pressed.connect(_jump)
+
+func _jump() -> void:
+    if is_on_floor():
+        velocity.y = JUMP_SPEED
 
 func _build_body() -> void:
     var visual := MeshInstance3D.new()
