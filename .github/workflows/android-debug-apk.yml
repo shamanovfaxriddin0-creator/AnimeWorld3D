@@ -85,17 +85,11 @@ jobs:
           lines = [next((v for k, v in values.items() if line.startswith(k)), line) for line in lines]
           p.write_text("\n".join(lines) + "\n")
           PY
-          python3 - <<'PY'
-          import configparser
-          from pathlib import Path
-          cfg = configparser.ConfigParser(interpolation=None)
-          cfg.read("export_presets.cfg")
-          assert cfg.get("preset.0", "platform") == "Android", "Android export preset did not parse"
-          assert cfg.get("preset.0.options", "keystore/debug").strip('"') == str(Path.home() / ".android/debug.keystore")
-          assert cfg.get("preset.0.options", "keystore/debug_user").strip('"') == "androiddebugkey"
-          assert cfg.get("preset.0.options", "keystore/debug_password").strip('"') == "android"
-          print("Android export preset parsed and debug signing fields verified.")
-          PY
+          grep -Fx 'platform="Android"' export_presets.cfg
+          grep -Fx 'keystore/debug="'$HOME'/.android/debug.keystore"' export_presets.cfg
+          grep -Fx 'keystore/debug_user="androiddebugkey"' export_presets.cfg
+          grep -Fx 'keystore/debug_password="android"' export_presets.cfg
+          echo "Android export preset signing fields verified."
           godot --headless --verbose --path . --export-debug "Android" build/AnimeWorld3D-debug.apk
           test -s build/AnimeWorld3D-debug.apk
 
