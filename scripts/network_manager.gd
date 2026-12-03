@@ -10,6 +10,7 @@ var send_timer := 0.0
 var remote_players: Dictionary = {}
 var boss_contributors: Dictionary = {}
 var boss_damage_contributions: Dictionary = {}
+var enemy_hit_timestamps: Dictionary = {}
 var status_label: Label
 var address_input: LineEdit
 var host_button: Button
@@ -188,6 +189,11 @@ func server_request_enemy_damage(enemy_name: String, amount: int, attack_radius:
 func _server_apply_enemy_damage(peer_id: int, enemy_name: String, amount: int, attack_radius: float, front_dot: float, attacker_position: Vector3, attacker_facing: float) -> void:
     if amount <= 0 or amount > 135 or attack_radius <= 0.0 or attack_radius > 12.0:
         return
+    var hit_key := "%d:%s" % [peer_id, enemy_name]
+    var now_msec := Time.get_ticks_msec()
+    var previous_hit := int(enemy_hit_timestamps.get(hit_key, 0))
+    if previous_hit > 0 and now_msec - previous_hit < 420:
+        return
     var target: Node = null
     for candidate in get_tree().get_nodes_in_group("enemies"):
         if is_instance_valid(candidate) and String(candidate.name) == enemy_name:
@@ -203,6 +209,7 @@ func _server_apply_enemy_damage(peer_id: int, enemy_name: String, amount: int, a
         var flat_offset := Vector3(offset.x, 0.0, offset.z)
         if flat_offset.length() > 0.01 and forward.dot(flat_offset.normalized()) < front_dot:
             return
+    enemy_hit_timestamps[hit_key] = now_msec
     target.set_meta("last_hit_peer_id", peer_id)
     var health_before := int(target.call("get_network_health")) if target.has_method("get_network_health") else amount
     if target.is_in_group("bosses"):
@@ -298,6 +305,24 @@ func _on_peer_connected(peer_id: int) -> void:
     status_changed.emit("Player %d joined | %d/%d slots" % [peer_id, remote_players.size() + 1, MAX_CLIENTS])
 
 func _on_peer_disconnected(peer_id: int) -> void:
+    var peer_prefix := "%d:" % peer_id
+    for hit_key in enemy_hit_timestamps.keys():
+        if String(hit_key).begins_with(peer_prefix):
+            enemy_hit_timestamps.erase(hit_key)
+    for boss_name in boss_contributors.keys():
+        var contributors: Array = boss_contributors[boss_name]
+        contributors.erase(peer_id)
+        if contributors.is_empty():
+            boss_contributors.erase(boss_name)
+        else:
+            boss_contributors[boss_name] = contributors
+    for boss_name in boss_damage_contributions.keys():
+        var damage_by_peer: Dictionary = boss_damage_contributions[boss_name]
+        damage_by_peer.erase(peer_id)
+        if damage_by_peer.is_empty():
+            boss_damage_contributions.erase(boss_name)
+        else:
+            boss_damage_contributions[boss_name] = damage_by_peer
     if remote_players.has(peer_id):
         var avatar: Node = remote_players[peer_id]
         if is_instance_valid(avatar):
