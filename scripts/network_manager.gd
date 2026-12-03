@@ -100,8 +100,9 @@ func relay_player_state(position: Vector3, facing: float, player_health: int) ->
     if not multiplayer.is_server():
         return
     var sender_id := multiplayer.get_remote_sender_id()
-    _apply_remote_state(sender_id, position, facing, player_health)
-    rpc("receive_player_state", sender_id, position, facing, player_health)
+    var safe_health := clampi(player_health, 0, 20000)
+    _apply_remote_state(sender_id, position, facing, safe_health)
+    rpc("receive_player_state", sender_id, position, facing, safe_health)
 
 @rpc("authority", "call_remote", "unreliable")
 func receive_player_state(peer_id: int, position: Vector3, facing: float, player_health: int) -> void:
@@ -120,14 +121,28 @@ func _apply_remote_state(peer_id: int, position: Vector3, facing: float, player_
         remote_players[peer_id] = avatar
     avatar.set_meta("target_position", position)
     avatar.set_meta("target_facing", facing)
+    _update_remote_avatar_health(avatar, peer_id, player_health)
+
+func _update_remote_avatar_health(avatar: Node3D, peer_id: int, player_health: int) -> void:
+    var defeated := player_health <= 0
+    avatar.set_meta("replicated_health", player_health)
+    avatar.set_meta("replicated_defeated", defeated)
     var name_tag := avatar.get_node_or_null("NameTag") as Label3D
     if is_instance_valid(name_tag):
-        name_tag.text = "PLAYER %d  |  HP %d" % [peer_id, player_health]
+        name_tag.text = "PLAYER %d  |  DEFEATED" % peer_id if defeated else "PLAYER %d  |  HP %d" % [peer_id, player_health]
+    var body := avatar.get_node_or_null("Body") as MeshInstance3D
+    var head := avatar.get_node_or_null("Head") as MeshInstance3D
+    var tint := Color(0.28, 0.30, 0.36) if defeated else Color(0.18, 0.58, 0.92)
+    if is_instance_valid(body) and body.material_override is StandardMaterial3D:
+        (body.material_override as StandardMaterial3D).albedo_color = tint
+    if is_instance_valid(head) and head.material_override is StandardMaterial3D:
+        (head.material_override as StandardMaterial3D).albedo_color = tint
 
 func _create_remote_avatar(peer_id: int) -> Node3D:
     var avatar := Node3D.new()
     avatar.name = "RemotePlayer_%d" % peer_id
     var body := MeshInstance3D.new()
+    body.name = "Body"
     var capsule := CapsuleMesh.new()
     capsule.radius = 0.48
     capsule.height = 1.8
@@ -140,6 +155,7 @@ func _create_remote_avatar(peer_id: int) -> Node3D:
     body.material_override = material
     avatar.add_child(body)
     var head := MeshInstance3D.new()
+    head.name = "Head"
     var head_mesh := SphereMesh.new()
     head_mesh.radius = 0.34
     head_mesh.height = 0.68
