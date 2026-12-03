@@ -63,3 +63,7 @@ The player and world are still largely procedural placeholder art rather than a 
 
 ## Release principle
 Prioritize a polished, testable vertical slice before expanding the world. Do not label a feature complete or promise an APK until it has actually been built and tested.
+
+
+### Android export preparation
+An unsigned-secret-free Android export preset has been committed for landscape arm64 debug APK preparation. This removes the need to create the preset manually, but export templates, Android SDK/JDK configuration, an actual export, and physical-device QA are still outstanding.
