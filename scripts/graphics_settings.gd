@@ -9,10 +9,14 @@ var selected_preset := 0
 var preset_picker: OptionButton
 var panel: PanelContainer
 var shadow_lights: Array[DirectionalLight3D] = []
+var fps_toggle: CheckButton
+var fps_label: Label
+var fps_elapsed := 0.0
 
 func _ready() -> void:
     _load_preset()
     _build_panel()
+    _build_fps_counter()
     _collect_lights()
     _apply_preset()
 
@@ -44,7 +48,7 @@ func _build_panel() -> void:
     panel.offset_left = -250
     panel.offset_right = -18
     panel.offset_top = 72
-    panel.offset_bottom = 190
+    panel.offset_bottom = 232
     panel.visible = false
     add_child(panel)
 
@@ -71,6 +75,12 @@ func _build_panel() -> void:
     hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     hint.add_theme_font_size_override("font_size", 11)
     layout.add_child(hint)
+
+    fps_toggle = CheckButton.new()
+    fps_toggle.text = "Show FPS counter"
+    fps_toggle.button_pressed = _load_fps_visible()
+    fps_toggle.toggled.connect(_on_fps_toggled)
+    layout.add_child(fps_toggle)
 
     open_button.pressed.connect(func() -> void:
         panel.visible = not panel.visible
@@ -100,3 +110,39 @@ func _save_preset() -> void:
     var config := ConfigFile.new()
     config.set_value("graphics", "preset", selected_preset)
     config.save(CONFIG_PATH)
+
+func _build_fps_counter() -> void:
+    fps_label = Label.new()
+    fps_label.name = "PerformanceOverlay"
+    fps_label.position = Vector2(18, 18)
+    fps_label.add_theme_font_size_override("font_size", 16)
+    fps_label.add_theme_color_override("font_color", Color(0.88, 1.0, 0.88))
+    fps_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.06, 0.95))
+    fps_label.add_theme_constant_override("shadow_offset_x", 1)
+    fps_label.add_theme_constant_override("shadow_offset_y", 1)
+    fps_label.visible = _load_fps_visible()
+    add_child(fps_label)
+
+func _process(delta: float) -> void:
+    if not is_instance_valid(fps_label) or not fps_label.visible:
+        return
+    fps_elapsed += delta
+    if fps_elapsed < 0.25:
+        return
+    fps_elapsed = 0.0
+    var fps := Engine.get_frames_per_second()
+    fps_label.text = "FPS: %d  |  %s" % [fps, PRESET_NAMES[selected_preset].to_upper()]
+
+func _on_fps_toggled(enabled: bool) -> void:
+    if is_instance_valid(fps_label):
+        fps_label.visible = enabled
+    var config := ConfigFile.new()
+    config.load(CONFIG_PATH)
+    config.set_value("graphics", "show_fps", enabled)
+    config.save(CONFIG_PATH)
+
+func _load_fps_visible() -> bool:
+    var config := ConfigFile.new()
+    if config.load(CONFIG_PATH) == OK:
+        return bool(config.get_value("graphics", "show_fps", false))
+    return false
