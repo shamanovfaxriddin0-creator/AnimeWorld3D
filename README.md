@@ -75,8 +75,8 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, Overlord Nova, hold-to-sprint, Dash, and TALK buttons; controls resize on orientation or viewport changes
 - Android camera: drag the upper-right play area to rotate the third-person camera; action buttons remain separate
 
-## Multiplayer
-The network manager is only a connection foundation. Internet multiplayer still needs authoritative gameplay, player spawning/replication, and a reachable server.
+## Multiplayer status
+The current LAN prototype synchronizes player presence and movement. Standard Raider-family enemy attacks are host-validated and their HP/death state is shared. Boss combat and PvP are future work.
 
 ## Android
 Install matching Godot export templates, Android SDK, and JDK, then configure an Android export preset. An APK has not been built yet; it must be compiled and tested after the prototype is validated.
