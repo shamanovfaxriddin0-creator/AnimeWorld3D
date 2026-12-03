@@ -1064,10 +1064,6 @@ func _respawn_player() -> void:
     _save_game()
     print("You have respawned at Starter Island!")
 
-func _notification(what: int) -> void:
-    if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
-        _save_game()
-
 func _save_game() -> void:
     var data := {
         "version": SAVE_VERSION,
