@@ -14,6 +14,10 @@ const MOBILE_CONTROLS = preload("res://scripts/mobile_controls.gd")
 const ICE_DRAGON_SCRIPT = preload("res://scripts/ice_dragon.gd")
 const SAVE_PATH := "user://animeworld_save.json"
 const SAVE_VERSION := 1
+const MAX_SAVED_COINS := 100000000
+const MAX_SAVED_LEVEL := 999
+const MAX_SAVED_ITEM_COUNT := 9999
+const ALLOWED_SAVE_ITEMS := ["Small Potion", "Sea Scale", "Frost Crown", "Overlord Core", "Flame Core", "Sky Core"]
 
 var attack_timer := 0.0
 var dash_timer := 0.0
@@ -939,14 +943,14 @@ func _load_game() -> void:
         push_warning("Save version is not supported; starting a new game.")
         return
 
-    level = clampi(int(data.get("level", 1)), 1, 999)
-    max_health = clampi(int(data.get("max_health", 100)), 100, 20000)
-    max_energy = clampi(int(data.get("max_energy", 100)), 100, 20000)
+    level = clampi(int(data.get("level", 1)), 1, MAX_SAVED_LEVEL)
+    max_health = 100 + (level - 1) * 15
+    max_energy = 100 + (level - 1) * 10
     health = clampi(int(data.get("health", max_health)), 0, max_health)
     if health <= 0:
         health = max_health
     energy = clampi(int(data.get("energy", max_energy)), 0, max_energy)
-    coins = clampi(int(data.get("coins", 0)), 0, 2000000000)
+    coins = clampi(int(data.get("coins", 0)), 0, MAX_SAVED_COINS)
     xp = clampi(int(data.get("xp", 0)), 0, _xp_to_next_level() - 1)
     heavy_blade_unlocked = bool(data.get("heavy_blade_unlocked", false))
     equipped_weapon = 1 if heavy_blade_unlocked and int(data.get("equipped_weapon", 0)) == 1 else 0
@@ -961,9 +965,15 @@ func _load_game() -> void:
     inventory.clear()
     if typeof(saved_inventory) == TYPE_DICTIONARY:
         for item_name in saved_inventory.keys():
-            var amount := int(saved_inventory[item_name])
+            var safe_name := str(item_name)
+            if not ALLOWED_SAVE_ITEMS.has(safe_name):
+                continue
+            var raw_amount: Variant = saved_inventory[item_name]
+            if typeof(raw_amount) != TYPE_INT and typeof(raw_amount) != TYPE_FLOAT:
+                continue
+            var amount := clampi(int(raw_amount), 0, MAX_SAVED_ITEM_COUNT)
             if amount > 0:
-                inventory[str(item_name)] = mini(amount, 9999)
+                inventory[safe_name] = amount
 
 func _build_status_hud() -> void:
     var layer := CanvasLayer.new()
