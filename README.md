@@ -157,11 +157,11 @@ The shared inventory grant method now accepts only the existing game-item allowl
 
 Ability unlock requests are additionally rate-limited per connected peer (350 ms between attempts) to reduce reliable-RPC spam; the limiter is cleared when that peer disconnects.
 
-Remote multiplayer dash is host-approved: the host checks a per-peer 1-second cooldown, charges 18 energy from the same session ledger, derives dash direction from the replicated avatar facing, and only then confirms the dash to the client. Sprint drain is not yet host-authoritative; remote sprint energy still needs a dedicated input/state protocol.
+Remote multiplayer dash is host-approved: the host checks a per-peer 1-second cooldown, charges 18 energy from the same session ledger, derives dash direction from the replicated avatar facing, and only then confirms the dash to the client. Remote sprint drain and idle regeneration are now host-authoritative and share the session energy ledger used by Dash and elemental abilities.
 
 Remote multiplayer ability energy is host-tracked in a per-session ledger: the server applies 16 energy/second regeneration up to 100, validates each Nova's fixed cost (40/45/50/60), rejects insufficient energy, and sends the confirmed balance to the client. Client-side energy regeneration is disabled while connected; offline/host energy behavior remains local. This session ledger resets on disconnect and is not yet linked to persistent level-based max-energy progression.
 
-Elemental Nova activation requests are also checked by the host: only session-unlocked abilities are accepted, damage/radius/cooldown values come from a fixed server allowlist, and each peer has an independent server cooldown. Remote clients request one ability activation instead of submitting per-enemy damage values. Energy is still locally tracked on clients and is not yet fully server-authoritative.
+Elemental Nova activation requests are also checked by the host: only session-unlocked abilities are accepted, damage/radius/cooldown values come from a fixed server allowlist, and each peer has an independent server cooldown. Remote clients request one ability activation instead of submitting per-enemy damage values. Energy costs and regeneration are now charged by the host's shared per-session energy ledger; player movement physics and persistent level-based energy remain future work.
 
 ### Host-authoritative ability unlocks
 
