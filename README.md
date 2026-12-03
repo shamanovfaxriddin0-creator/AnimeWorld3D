@@ -96,3 +96,8 @@ Install matching Godot export templates, Android SDK, and JDK, then configure an
 ### Multiplayer packet validation
 
 The host also rejects duplicate or out-of-order player-state packets using per-peer sequence numbers; sequence state is cleared on disconnect. This is replay/stale-packet protection, not full movement or health authority; clients still originate their own position and HP reports.
+
+
+### Multiplayer movement validation
+
+The host rejects remote movement reports containing non-finite coordinates/rotation, positions outside a 1,000-unit world radius, or movement exceeding a time-scaled 22-unit/second envelope plus a 2-unit network allowance. Accepted rotations are normalized before broadcast. Per-peer movement samples are cleared on disconnect. This is a basic sanity check rather than full authoritative physics: it does not prove collision validity or prevent every carefully timed teleport/speed exploit.
