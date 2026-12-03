@@ -8,6 +8,7 @@ const SEND_INTERVAL := 0.066
 
 var send_timer := 0.0
 var remote_players: Dictionary = {}
+var boss_contributors: Dictionary = {}
 var status_label: Label
 var address_input: LineEdit
 var host_button: Button
@@ -203,6 +204,8 @@ func _server_apply_enemy_damage(peer_id: int, enemy_name: String, amount: int, a
             return
     target.set_meta("last_hit_peer_id", peer_id)
     target.take_damage(amount)
+    if target.is_in_group("bosses"):
+        record_boss_contribution(String(target.name), peer_id)
     if target.has_method("get_network_health"):
         rpc("sync_enemy_health", enemy_name, int(target.call("get_network_health")), bool(target.get("is_dying")))
     elif target.has_method("get_health"):
@@ -226,6 +229,28 @@ func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "") -
 @rpc("authority", "call_remote", "reliable")
 func receive_combat_reward(xp: int, coins: int, item: String) -> void:
     _grant_local_combat_reward(xp, coins, item)
+
+func record_boss_contribution(boss_name: String, peer_id: int) -> void:
+    if not multiplayer.is_server() or boss_name.is_empty() or peer_id <= 0:
+        return
+    var contributors: Array = boss_contributors.get(boss_name, [])
+    if not contributors.has(peer_id):
+        contributors.append(peer_id)
+    boss_contributors[boss_name] = contributors
+
+func award_boss_party_reward(boss_name: String, fallback_peer_id: int, xp: int, coins: int, item: String = "") -> void:
+    if not multiplayer.is_server():
+        return
+    var contributors: Array = boss_contributors.get(boss_name, [])
+    boss_contributors.erase(boss_name)
+    if contributors.is_empty() and fallback_peer_id > 0:
+        contributors.append(fallback_peer_id)
+    for peer_id_value in contributors:
+        var peer_id := int(peer_id_value)
+        if peer_id == multiplayer.get_unique_id():
+            _grant_local_combat_reward(xp, coins, item)
+        elif multiplayer.get_peers().has(peer_id):
+            rpc_id(peer_id, "receive_combat_reward", xp, coins, item)
 
 func _grant_local_combat_reward(xp: int, coins: int, item: String) -> void:
     var players := get_tree().get_nodes_in_group("players")
