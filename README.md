@@ -26,6 +26,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Stylized raider models with overhead health bars, hit flashes, attack motion, and defeat animation
 - Procedural anime-inspired adventurer with hair, outfit, face details, and a basic run cycle
 - Player health, enemy damage, and area-of-effect elemental attacks
+- Player defeat flow: movement and combat pause on zero HP, then the player respawns at Starter Island after a 4-second delay with restored HP and energy
 - Energy regenerates over time; sprinting is faster but drains energy, while Dash spends 18 energy and has a 1-second cooldown
 - Character progression with XP, level-ups, and increasing maximum health/energy
 - Raider defeat rewards: 25 XP and 5 coins per enemy
@@ -51,7 +52,7 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 
 Player presence and movement are synchronized. Standard Raider-family attacks are checked by the host, which applies enemy HP changes and broadcasts shared health/death. The player who lands the defeating hit receives that enemy's XP, coins, quest progress, and possible potion drop.
 
-The Island Overlord, Frost Emperor, Fire Emperor, and Sky Dragon use host-validated damage, shared boss HP/death state, and proportional co-op rewards based on each player's share of total boss damage; the highest-damage contributor receives the unique boss item. The host also enforces a per-player, per-enemy hit interval and clears disconnected players from combat contribution tracking. Boss AI and incoming boss attacks are still simulated locally and are not yet fully authoritative or synchronized. PvP, matchmaking, relay servers, internet NAT traversal, and full anti-cheat remain future work. Playing across the public internet may require router port forwarding or a dedicated server.
+The Island Overlord, Frost Emperor, Fire Emperor, and Sky Dragon use host-validated damage, shared boss HP/death state, and proportional co-op rewards based on each player's share of total boss damage; the highest-damage contributor receives the unique boss item. The host also enforces a per-player, per-enemy hit interval and clears disconnected players from combat contribution tracking. Boss AI and incoming boss attacks are still simulated locally and are not yet fully authoritative or synchronized. Player defeat and respawn currently run locally on each device; synchronized server-authoritative player HP and PvP are future work. PvP, matchmaking, relay servers, internet NAT traversal, and full anti-cheat remain future work. Playing across the public internet may require router port forwarding or a dedicated server.
 
 ## Controls
 - WASD / arrow keys: move
