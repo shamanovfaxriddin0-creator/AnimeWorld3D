@@ -91,3 +91,8 @@ The current LAN prototype synchronizes player presence and movement. Standard Ra
 
 ## Android
 Install matching Godot export templates, Android SDK, and JDK, then configure an Android export preset. An APK has not been built yet; it must be compiled and tested after the prototype is validated.
+
+
+### Multiplayer packet validation
+
+The host also rejects duplicate or out-of-order player-state packets using per-peer sequence numbers; sequence state is cleared on disconnect. This is replay/stale-packet protection, not full movement or health authority; clients still originate their own position and HP reports.
