@@ -24,6 +24,16 @@ func _ready() -> void:
     _build_network_panel()
 
 func _process(delta: float) -> void:
+    for peer_id in remote_players.keys():
+        var avatar: Node3D = remote_players[peer_id] as Node3D
+        if not is_instance_valid(avatar):
+            continue
+        if avatar.has_meta("target_position"):
+            var target_position: Vector3 = avatar.get_meta("target_position")
+            avatar.global_position = avatar.global_position.lerp(target_position, minf(delta * 14.0, 1.0))
+        if avatar.has_meta("target_facing"):
+            var target_facing: float = float(avatar.get_meta("target_facing"))
+            avatar.rotation.y = lerp_angle(avatar.rotation.y, target_facing, minf(delta * 14.0, 1.0))
     if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
         return
     send_timer -= delta
