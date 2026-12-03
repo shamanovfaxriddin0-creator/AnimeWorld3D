@@ -149,7 +149,10 @@ func _physics_process(delta: float) -> void:
     var move_dir := (camera_right * x_axis + camera_forward * z_axis).normalized()
     var current_speed := SPRINT_SPEED if sprinting and energy > 0 else MOVE_SPEED
     if is_boating and is_instance_valid(active_boat):
-        active_boat.drive(move_dir, delta)
+        if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+            active_boat.drive(move_dir, delta)
+        elif has_node("/root/NetworkManager"):
+            NetworkManager.submit_boat_input(move_dir)
         velocity = Vector3.ZERO
     else:
         if dash_timer > 0.0:
