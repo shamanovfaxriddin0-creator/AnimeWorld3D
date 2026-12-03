@@ -1,0 +1,61 @@
+# AnimeWorld3D — Production Roadmap and Quality Gates
+
+## Product goal
+Create an original 3D anime-fantasy action RPG for Android, with an online co-op/open-world direction, scalable Ultra visual quality, responsive touch controls, and a tested release APK.
+
+This is a production target, not a claim that the current prototype already has these features.
+
+## Milestones
+
+### 0. Project foundation
+- Godot 4 project structure, version control, clear scene/script ownership.
+- Establish supported Android renderer and minimum device profile.
+- Add repeatable import, launch, export, and smoke-test instructions.
+- Keep all gameplay and visual assets original or properly licensed.
+
+### 1. Playable single-player vertical slice
+- Third-person character controller: walk, run, jump, dodge, camera follow.
+- Touch joystick and action buttons with configurable layout.
+- One complete combat loop: light attacks, combo timing, hit detection, health, energy, cooldowns.
+- One enemy archetype, one boss encounter, damage feedback and defeat/reward flow.
+- One small polished island with collision, boundaries, landmarks, and a quest.
+- Save/load player progression locally.
+
+### 2. Content and progression
+- Multiple distinct islands and unlock conditions.
+- Quests, NPC dialogue, inventory, equipment, currencies, levels, and skill progression.
+- Original elemental abilities with readable VFX, cooldowns, and balancing.
+- More enemy types, boss phases, loot tables, and respawn rules.
+
+### 3. Multiplayer
+- Server-authoritative combat and progression.
+- Player movement replication, interpolation, reconnect handling, party/lobby flow.
+- Server-side validation for damage, rewards, inventory, and progression.
+- Latency, disconnect, and abuse testing before public release.
+
+### 4. Ultra visual production
+- Cohesive anime art direction and original character/environment assets.
+- PBR/stylized materials, high-quality lighting, shadows, atmospheric depth, water and VFX.
+- LODs, occlusion culling, instancing, texture budgets, pooled effects.
+- Scalable Ultra / High / Balanced / Performance presets.
+- Profile sustained performance and thermal behavior on real Android devices.
+
+### 5. Android release
+- App icon, title screen, settings, accessibility and safe-area support.
+- Android export configuration, signing, versioning, permissions and crash reporting.
+- Install and test APK on multiple physical devices.
+- Release checklist: no blocker crashes, no progression loss, no critical multiplayer exploits.
+
+## Definition of done
+A feature is not complete merely because code was committed. It must:
+1. Import and run in the selected Godot 4 version without script errors.
+2. Work in its intended gameplay scenario.
+3. Be tested on touch input where relevant.
+4. Be profiled on target Android hardware.
+5. Have known limitations documented.
+
+## Current honest status
+The repository is an early procedural prototype. It has a basic island scene, a placeholder capsule player, keyboard controls, and an initial ENet connection foundation. The visual direction document is a target specification. It does not yet contain production character art, finished combat, enemy/boss gameplay, mobile touch controls, full multiplayer replication, or a verified APK.
+
+## Release principle
+Prioritize a polished, testable vertical slice before expanding the world. Do not label a feature complete or promise an APK until it has actually been built and tested.
