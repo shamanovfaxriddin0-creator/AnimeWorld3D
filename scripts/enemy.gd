@@ -173,6 +173,11 @@ func _play_attack_motion() -> void:
 func _die() -> void:
     is_dying = true
     velocity = Vector3.ZERO
+    if is_instance_valid(player):
+        if player.has_method("gain_xp"):
+            player.gain_xp(25)
+        if player.has_method("add_coins"):
+            player.add_coins(5)
     var tween := create_tween()
     tween.set_parallel(true)
     tween.tween_property(self, "scale", Vector3(0.1, 0.1, 0.1), 0.28)
