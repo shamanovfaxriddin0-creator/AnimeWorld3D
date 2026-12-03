@@ -132,3 +132,5 @@ Sea Beast attacks against remote boaters now pass through the existing host-side
 
 
 LAN sailboat state now syncs position, heading, and speed at 10 Hz. Clients send state only while aboard; the host checks sender boat occupancy, finite values, world bounds, distance to the replicated player avatar, and speed limits before relaying. Clients interpolate toward host-approved boat state. This is still client-reported transform replication rather than fully server-simulated steering/input, and the prototype has one shared StarterSailboat per world.
+
+The host now also checks each remote boat update against that peer's previous accepted boat position and heading, using elapsed server time, the boat's speed envelope, and a bounded turn-rate allowance. Stale updates, implausible displacement, and abrupt heading changes are rejected; the movement sample resets when the peer leaves the boat or disconnects. This is an additional sanity layer, not full server-authoritative steering: clients still submit boat transforms, and the shared boat/driver model remains a prototype limitation.
