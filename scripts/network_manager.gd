@@ -21,6 +21,7 @@ var server_session_potions: Dictionary = {}
 var server_session_items: Dictionary = {}
 var server_session_unlocks: Dictionary = {}
 var ability_unlock_request_timestamps: Dictionary = {}
+var server_ability_cooldowns: Dictionary = {}
 var server_heavy_blade_unlocked: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
 var peer_motion_samples: Dictionary = {}
@@ -699,6 +700,59 @@ func request_ability_unlock(ability_name: String, item_name: String) -> void:
         return
     rpc_id(1, "server_request_ability_unlock", ability_name, item_name)
 
+func request_elemental_ability(ability_name: String) -> void:
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer or multiplayer.is_server():
+        return
+    rpc_id(1, "server_request_elemental_ability", ability_name)
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_request_elemental_ability(ability_name: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender_id := multiplayer.get_remote_sender_id()
+    if sender_id <= 1 or not multiplayer.get_peers().has(sender_id):
+        return
+    var damage := 0
+    var radius := 0.0
+    var cooldown := 0.0
+    match ability_name:
+        "overlord_nova_unlocked":
+            damage = 70
+            radius = 8.0
+            cooldown = 12.0
+        "frost_nova_unlocked":
+            damage = 95
+            radius = 8.0
+            cooldown = 14.0
+        "fire_nova_unlocked":
+            damage = 115
+            radius = 9.0
+            cooldown = 15.0
+        "sky_nova_unlocked":
+            damage = 135
+            radius = 10.0
+            cooldown = 17.0
+        _:
+            return
+    var peer_unlocks: Dictionary = server_session_unlocks.get(sender_id, {})
+    if not bool(peer_unlocks.get(ability_name, false)):
+        return
+    var cooldown_key := "%d:%s" % [sender_id, ability_name]
+    var now_msec := Time.get_ticks_msec()
+    var ready_at := int(server_ability_cooldowns.get(cooldown_key, 0))
+    if now_msec < ready_at:
+        return
+    var attacker := remote_players.get(sender_id) as Node3D
+    if not is_instance_valid(attacker):
+        return
+    server_ability_cooldowns[cooldown_key] = now_msec + int(cooldown * 1000.0)
+    for enemy in get_tree().get_nodes_in_group("enemies"):
+        if not is_instance_valid(enemy) or not enemy.has_method("take_damage"):
+            continue
+        if enemy.global_position.distance_to(attacker.global_position) > radius:
+            continue
+        _server_apply_enemy_damage(sender_id, String(enemy.name), damage, radius, -1.0, attacker.global_position, attacker.rotation.y)
+
 @rpc("any_peer", "call_remote", "reliable")
 func server_request_heavy_blade_purchase() -> void:
     if not multiplayer.is_server():
@@ -759,6 +813,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
     server_session_items.erase(peer_id)
     server_session_unlocks.erase(peer_id)
     ability_unlock_request_timestamps.erase(peer_id)
+    server_ability_cooldowns.erase(peer_id)
     server_heavy_blade_unlocked.erase(peer_id)
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
