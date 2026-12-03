@@ -39,7 +39,7 @@ A green CI run is a useful import/startup gate. It does not prove gameplay corre
 
 ## Current release status
 
-A Godot 4.4.1 import and headless main-scene smoke-test run succeeded in GitHub Actions for code commit `3ebf64bb9bcc51fbf355acab4236991956cf9a9d`. Later documentation-only commits may trigger new runs. No Android export preset, signing configuration, verified APK, or physical-device test report is claimed yet.
+Godot 4.4.1 import and headless main-scene smoke tests have passed repeatedly in GitHub Actions, including the recent combat and co-op targeting changes. These are import/startup checks only; they do not replace multiplayer gameplay tests. An Android export preset is present, but no APK export, release signing configuration, or physical-device test report is claimed yet.
 
 ## Android export preset
 
