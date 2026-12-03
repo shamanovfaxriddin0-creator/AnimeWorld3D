@@ -54,8 +54,12 @@ A feature is not complete merely because code was committed. It must:
 4. Be profiled on target Android hardware.
 5. Have known limitations documented.
 
-## Current honest status
-The repository is an early procedural prototype. It has a basic island scene, a placeholder capsule player, keyboard controls, and an initial ENet connection foundation. The visual direction document is a target specification. It does not yet contain production character art, finished combat, enemy/boss gameplay, mobile touch controls, full multiplayer replication, or a verified APK.
+## Current honest status (2026-12-03)
+The repository has grown beyond the initial foundation into a feature-rich procedural prototype. Implemented code includes four explorable regions, a third-person player controller, touch controls, enemy and boss encounters, elemental abilities, quests, local save/load, inventory and weapon progression, a boat/Sea Beast loop, and an ENet LAN prototype with remote avatars.
+
+Multiplayer protections now include host-validated enemy/boss damage and rewards, session-scoped purchase/potion/ability-unlock/ability-energy checks, host-approved dash, movement sanity checks, and disconnect cleanup. This is still not a fully authoritative online RPG: player movement/physics, sprint drain, several progression/save flows, boss AI and some world interactions remain partly client/local driven. Session ledgers are not persistent account profiles; internet matchmaking, relay/NAT traversal, PvP, and production anti-cheat are not implemented.
+
+The player and world are still largely procedural placeholder art rather than a finished Ultra-quality asset pipeline. The Android renderer is configured for GL Compatibility, but there is no verified Android export preset, signed APK, physical-device performance report, or completed runtime QA. A GitHub Actions headless import/startup workflow and a release test checklist have been added; their results must be observed after Actions runs.
 
 ## Release principle
 Prioritize a polished, testable vertical slice before expanding the world. Do not label a feature complete or promise an APK until it has actually been built and tested.
