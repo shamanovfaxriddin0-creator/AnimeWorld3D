@@ -89,7 +89,7 @@ func _defeat() -> void:
                 target.add_item("Sea Scale", 1)
     elif multiplayer.is_server():
         var reward_peer := int(get_meta("last_hit_peer_id", 1))
-        NetworkManager.award_combat_reward(reward_peer, 400, 250, "Sea Scale")
+        NetworkManager.award_combat_reward(reward_peer, 400, 250, "Sea Scale", false)
     var tween := create_tween()
     tween.tween_property(self, "scale", Vector3.ZERO, 1.0)
     tween.tween_callback(queue_free)
