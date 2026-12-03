@@ -179,7 +179,7 @@ func _melee_attack() -> void:
     attack_cooldown = 2.0
     _play_attack_motion()
     if is_instance_valid(player) and player.has_method("take_damage"):
-        player.take_damage(22 if frost_variant else 16)
+        NetworkManager.request_player_damage(player, self, 22 if frost_variant else 16, 4.0)
 
 func _begin_slam() -> void:
     slam_cooldown = 10.0 if frost_variant else 8.0
@@ -209,7 +209,7 @@ func _execute_slam() -> void:
         var offset := player.global_position - global_position
         offset.y = 0.0
         if offset.length() <= (9.0 if frost_variant else 7.0) and player.has_method("take_damage"):
-            player.take_damage(36 if frost_variant else 28)
+            NetworkManager.request_player_damage(player, self, 36 if frost_variant else 28, 9.5 if frost_variant else 7.5)
     var shockwave := MeshInstance3D.new()
     var mesh := TorusMesh.new()
     mesh.inner_radius = 0.7
