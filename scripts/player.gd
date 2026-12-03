@@ -93,6 +93,8 @@ func _physics_process(delta: float) -> void:
         energy_fraction = 0.0
     _update_status_hud()
     _animate_character(delta)
+    if is_instance_valid(camera_pivot):
+        camera_pivot.global_position = global_position + Vector3(0, 2.0, 0)
     power_timer = maxf(0.0, power_timer - delta)
     nova_cooldown = maxf(0.0, nova_cooldown - delta)
     combo_window = maxf(0.0, combo_window - delta)
@@ -289,6 +291,8 @@ func _build_camera() -> void:
     camera_pivot.position = Vector3(0, 2.0, 0)
     camera_pivot.rotation.x = deg_to_rad(-18.0)
     add_child(camera_pivot)
+    camera_pivot.top_level = true
+    camera_pivot.global_position = global_position + Vector3(0, 2.0, 0)
 
     var camera := Camera3D.new()
     camera.position = Vector3(0, 3.5, 7.5)
