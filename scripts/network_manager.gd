@@ -510,11 +510,6 @@ func _apply_boat_network_state(boat_position: Vector3, boat_heading: float, boat
                 boat.set("speed", clampf(boat_speed, 0.0, 11.0))
             return
 
-@rpc("authority", "call_remote", "unreliable")
-func receive_boat_state(boat_position: Vector3, boat_heading: float, boat_speed: float) -> void:
-    if not boat_position.is_finite() or not is_finite(boat_heading) or not is_finite(boat_speed):
-        return
-    _apply_boat_network_state(boat_position, wrapf(boat_heading, -PI, PI), clampf(boat_speed, 0.0, 11.0))
 
 func broadcast_sea_beast_motion(world_position: Vector3, facing: float) -> void:
     if not multiplayer.is_server() or not world_position.is_finite() or not is_finite(facing):
