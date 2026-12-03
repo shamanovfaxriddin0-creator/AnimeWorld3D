@@ -40,7 +40,7 @@ func _ready() -> void:
     get_viewport().size_changed.connect(_layout_controls)
     _layout_controls()
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         var touch := event as InputEventScreenTouch
         var viewport_size := get_viewport().get_visible_rect().size
@@ -60,7 +60,13 @@ func _create_button(key: String, caption: String, is_movement: bool, down_callba
     button.focus_mode = Control.FOCUS_NONE
     button.custom_minimum_size = Vector2(56, 56)
     button.add_theme_font_size_override("font_size", 15 if caption.length() <= 4 else 11)
-    button.modulate = Color(0.88, 0.94, 1.0, 0.84)
+    var accent := Color(0.12, 0.62, 0.82) if is_movement else Color(0.78, 0.28, 0.12)
+    button.add_theme_stylebox_override("normal", _button_style(Color(0.035, 0.075, 0.12, 0.82), accent.darkened(0.35)))
+    button.add_theme_stylebox_override("hover", _button_style(Color(0.07, 0.16, 0.23, 0.94), accent))
+    button.add_theme_stylebox_override("pressed", _button_style(accent.darkened(0.18), Color(0.88, 0.96, 1.0)))
+    button.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
+    button.add_theme_color_override("font_hover_color", Color.WHITE)
+    button.add_theme_color_override("font_pressed_color", Color.WHITE)
     button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     add_child(button)
@@ -106,3 +112,27 @@ func _place(key: String, bottom_offset: Vector2, button_size: Vector2, right_anc
     button.offset_top = bottom_offset.y
     button.offset_right = bottom_offset.x + button_size.x
     button.offset_bottom = bottom_offset.y + button_size.y
+
+func _button_style(fill: Color, outline: Color) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = fill
+    style.border_color = outline
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(14)
+    style.shadow_color = Color(0.0, 0.0, 0.0, 0.28)
+    style.shadow_size = 4
+    style.content_margin_left = 5.0
+    style.content_margin_right = 5.0
+    style.content_margin_top = 4.0
+    style.content_margin_bottom = 4.0
+    return style
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+        _release_all_movement()
+
+func _release_all_movement() -> void:
+    for action in move_actions.values():
+        Input.action_release(action)
+    sprint_changed.emit(false)
+    look_touch_index = -1
