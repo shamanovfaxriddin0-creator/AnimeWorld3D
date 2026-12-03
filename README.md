@@ -3,6 +3,8 @@
 An original 3D anime-inspired action RPG prototype for Godot 4, targeting Android.
 
 ## Prototype
+- Two explorable regions: tropical Starter Island and snowy Frost Island, connected by glowing travel portals
+- Frost Island features a snow-covered plateau, ice-pine forest, crystal formations, a frozen shrine, and four tougher Frost Raiders
 - Procedurally generated starter island, trees, lighting, and an Island Guide NPC
 - First persistent quest: speak to the Island Guide, defeat three Raiders, then return for 100 XP and 75 coins
 - Third-person player controller with camera-relative movement (WASD / arrow keys), orbit camera, and adjustable pitch
@@ -44,6 +46,7 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Q: dash
 - Hold right mouse button and move mouse: orbit camera
 - F: interact with nearby NPCs and quest givers
+- Walk into the glowing island portals to travel between Starter Island and Frost Island
 - Android: drag in the upper-right screen area to orbit the camera
 - HUD buttons: purchase Heavy Blade for 100 coins and switch weapons
 - Android touchscreen: SWAP button switches between unlocked weapons
