@@ -1021,6 +1021,30 @@ func _build_status_hud() -> void:
     sky_button.custom_minimum_size = Vector2(220, 36)
     sky_button.pressed.connect(_sky_nova)
     layer.add_child(sky_button)
+    _layout_ability_buttons()
+    get_viewport().size_changed.connect(_layout_ability_buttons)
+
+func _layout_ability_buttons() -> void:
+    var viewport_width := get_viewport().get_visible_rect().size.x
+    if viewport_width < 520.0:
+        if is_instance_valid(dragon_button):
+            dragon_button.position = Vector2(20, 294)
+        if is_instance_valid(frost_button):
+            frost_button.position = Vector2(20, 334)
+        if is_instance_valid(fire_button):
+            fire_button.position = Vector2(20, 374)
+        if is_instance_valid(sky_button):
+            sky_button.position = Vector2(20, 414)
+    else:
+        var right_x := viewport_width - 240.0
+        if is_instance_valid(dragon_button):
+            dragon_button.position = Vector2(20, 294)
+        if is_instance_valid(frost_button):
+            frost_button.position = Vector2(right_x, 294)
+        if is_instance_valid(fire_button):
+            fire_button.position = Vector2(20, 334)
+        if is_instance_valid(sky_button):
+            sky_button.position = Vector2(right_x, 334)
 
 func _update_status_hud() -> void:
     if is_instance_valid(health_bar):
