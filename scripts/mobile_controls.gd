@@ -7,6 +7,9 @@ signal weapon_switch_pressed
 signal nova_pressed
 signal dash_pressed
 signal sprint_changed(active: bool)
+signal camera_dragged(delta: Vector2)
+
+var look_touch_index := -1
 
 var buttons: Dictionary = {}
 var move_actions := {
@@ -34,6 +37,19 @@ func _ready() -> void:
 
     get_viewport().size_changed.connect(_layout_controls)
     _layout_controls()
+
+func _input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        var touch := event as InputEventScreenTouch
+        var viewport_size := get_viewport().get_visible_rect().size
+        if touch.pressed and touch.position.x >= viewport_size.x * 0.48 and touch.position.y < viewport_size.y * 0.78:
+            look_touch_index = touch.index
+        elif not touch.pressed and touch.index == look_touch_index:
+            look_touch_index = -1
+    elif event is InputEventScreenDrag:
+        var drag := event as InputEventScreenDrag
+        if drag.index == look_touch_index:
+            camera_dragged.emit(drag.relative)
 
 func _create_button(key: String, caption: String, is_movement: bool, down_callback: Callable, up_callback: Callable = Callable()) -> void:
     var button := Button.new()
