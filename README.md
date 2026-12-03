@@ -7,6 +7,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Third-person player controller (WASD / arrow keys)
 - Jump, basic attack, and an original elemental burst ability
 - Three starter-island raiders with chase AI, melee attacks, and health
+- Procedural anime-inspired adventurer with hair, outfit, face details, and a basic run cycle
 - Player health, enemy damage, and area-of-effect elemental attacks
 - ENet host/join networking foundation
 
