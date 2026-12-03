@@ -245,6 +245,7 @@ func _update_remote_avatar_health(avatar: Node3D, peer_id: int, player_health: i
 func _create_remote_avatar(peer_id: int) -> Node3D:
     var avatar := Node3D.new()
     avatar.name = "RemotePlayer_%d" % peer_id
+    avatar.add_to_group("players")
     var body := MeshInstance3D.new()
     body.name = "Body"
     var capsule := CapsuleMesh.new()
@@ -286,7 +287,12 @@ func request_player_damage(player: Node3D, attacker: Node3D, amount: int, max_di
         player.take_damage(amount)
         return
     if multiplayer.is_server():
-        _server_apply_player_damage(1, player, String(attacker.name), amount, max_distance)
+        var target_peer_id := 1
+        for remote_peer_id in remote_players:
+            if remote_players[remote_peer_id] == player:
+                target_peer_id = int(remote_peer_id)
+                break
+        _server_apply_player_damage(target_peer_id, player, String(attacker.name), amount, max_distance)
     else:
         rpc_id(1, "server_request_player_damage", String(attacker.name), amount, max_distance)
 
