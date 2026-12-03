@@ -6,6 +6,9 @@ const GRAVITY := 18.0
 const MOBILE_CONTROLS = preload("res://scripts/mobile_controls.gd")
 
 var attack_timer := 0.0
+var combo_window := 0.0
+var combo_step := 0
+var sword_root: Node3D
 var power_timer := 0.0
 var energy := 100
 var max_energy := 100
@@ -42,6 +45,9 @@ func _physics_process(delta: float) -> void:
     _update_status_hud()
     _animate_character(delta)
     power_timer = maxf(0.0, power_timer - delta)
+    combo_window = maxf(0.0, combo_window - delta)
+    if combo_window <= 0.0:
+        combo_step = 0
 
     var x_axis := Input.get_axis("ui_left", "ui_right")
     var z_axis := Input.get_axis("ui_up", "ui_down")
@@ -113,6 +119,7 @@ func _build_body() -> void:
     add_child(right_arm_pivot)
     _make_capsule(right_arm_pivot, 0.13, 0.68, Vector3(0, -0.30, 0), outfit)
     _make_sphere(right_arm_pivot, Vector3(0, -0.66, 0), Vector3(0.14, 0.14, 0.14), skin)
+    _build_sword()
 
     left_leg_pivot = Node3D.new()
     left_leg_pivot.position = Vector3(-0.19, 0.72, 0)
@@ -194,11 +201,79 @@ func _build_camera() -> void:
     camera.current = true
     pivot.add_child(camera)
 
+func _build_sword() -> void:
+    sword_root = Node3D.new()
+    sword_root.name = "StarterSword"
+    sword_root.position = Vector3(0.02, -0.70, -0.10)
+    sword_root.rotation_degrees.z = -12
+    right_arm_pivot.add_child(sword_root)
+
+    var blade := MeshInstance3D.new()
+    var blade_mesh := BoxMesh.new()
+    blade_mesh.size = Vector3(0.10, 0.92, 0.055)
+    blade.mesh = blade_mesh
+    blade.position = Vector3(0, -0.52, -0.02)
+    var blade_material := StandardMaterial3D.new()
+    blade_material.albedo_color = Color(0.72, 0.86, 1.0)
+    blade_material.metallic = 0.82
+    blade_material.roughness = 0.22
+    blade_material.emission_enabled = true
+    blade_material.emission = Color(0.12, 0.28, 0.48)
+    blade.material_override = blade_material
+    sword_root.add_child(blade)
+
+    var guard := MeshInstance3D.new()
+    var guard_mesh := BoxMesh.new()
+    guard_mesh.size = Vector3(0.34, 0.075, 0.10)
+    guard.mesh = guard_mesh
+    guard.position = Vector3(0, -0.06, -0.02)
+    var gold := StandardMaterial3D.new()
+    gold.albedo_color = Color(0.95, 0.68, 0.18)
+    gold.metallic = 0.72
+    gold.roughness = 0.28
+    guard.material_override = gold
+    sword_root.add_child(guard)
+
+    var grip := MeshInstance3D.new()
+    var grip_mesh := CylinderMesh.new()
+    grip_mesh.top_radius = 0.045
+    grip_mesh.bottom_radius = 0.045
+    grip_mesh.height = 0.28
+    grip.mesh = grip_mesh
+    grip.position = Vector3(0, 0.13, -0.02)
+    var grip_material := StandardMaterial3D.new()
+    grip_material.albedo_color = Color(0.16, 0.08, 0.045)
+    grip.material_override = grip_material
+    sword_root.add_child(grip)
+
 func _basic_attack() -> void:
-    if attack_timer > 0: return
-    attack_timer = 0.6
-    _spawn_attack_effect()
-    _damage_enemies(18, 3.0, 0.35)
+    if attack_timer > 0:
+        return
+    if combo_window <= 0.0:
+        combo_step = 0
+    combo_step = (combo_step % 3) + 1
+    combo_window = 1.15
+    attack_timer = 0.48
+    var damage := 16
+    var radius := 3.0
+    if combo_step == 2:
+        damage = 20
+        radius = 3.3
+    elif combo_step == 3:
+        damage = 28
+        radius = 3.8
+    _play_sword_swing(combo_step)
+    _spawn_attack_effect(combo_step)
+    _damage_enemies(damage, radius, 0.25)
+    print("Sword combo ", combo_step, " | Damage: ", damage)
+
+func _play_sword_swing(step: int) -> void:
+    if not is_instance_valid(right_arm_pivot):
+        return
+    var target := -1.0 if step == 1 else (0.85 if step == 2 else -1.35)
+    var tween := create_tween()
+    tween.tween_property(right_arm_pivot, "rotation:x", target, 0.10)
+    tween.tween_property(right_arm_pivot, "rotation:x", 0.0, 0.20)
 
 func _elemental_burst() -> void:
     if power_timer > 0 or energy < 20: return
@@ -370,7 +445,7 @@ func _update_status_hud() -> void:
     if is_instance_valid(potion_button):
         potion_button.disabled = int(inventory.get("Small Potion", 0)) <= 0 or health >= max_health
 
-func _spawn_attack_effect() -> void:
+func _spawn_attack_effect(step: int = 1) -> void:
     var slash := MeshInstance3D.new()
     var ring := TorusMesh.new()
     ring.inner_radius = 0.55
@@ -379,9 +454,9 @@ func _spawn_attack_effect() -> void:
     slash.rotation_degrees.x = 90
     slash.position = global_position + Vector3(0, 1.0, 0) - global_transform.basis.z * 1.35
     var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.35, 0.82, 1.0)
+    material.albedo_color = Color(1.0, 0.72, 0.24) if step == 3 else Color(0.35, 0.82, 1.0)
     material.emission_enabled = true
-    material.emission = Color(0.12, 0.55, 1.0)
+    material.emission = Color(1.0, 0.38, 0.06) if step == 3 else Color(0.12, 0.55, 1.0)
     slash.material_override = material
     get_tree().current_scene.add_child(slash)
     var tween := slash.create_tween()
