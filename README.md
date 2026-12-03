@@ -178,11 +178,11 @@ In LAN multiplayer, remote clients now request Heavy Blade purchases through a r
 
 ## Latest multiplayer hardening
 
-The host now approves remote Dash requests before applying them. Each approved Dash consumes 18 points from the host's per-session energy ledger and is limited by a server-side 1-second cooldown; the dash direction is derived from the host's replicated avatar facing. The ledger is cleared when the peer disconnects. Remote sprint energy drain is not yet host-authoritative, and the current session energy ledger is not a persistent player profile.
+The host now approves remote Dash requests before applying them. Each approved Dash consumes 18 points from the host's per-session energy ledger and is limited by a server-side 1-second cooldown; the dash direction is derived from the host's replicated avatar facing. The ledger is cleared when the peer disconnects. Remote sprint drain (7 energy/second), idle regeneration (16 energy/second), Dash, and elemental ability costs now share the host-held 0–100 session energy ledger. Energy corrections are sent to clients at a limited rate. Player movement physics is still not fully server-authoritative, and the session ledger is not a persistent player profile.
 
 ## Validation and release status
 
-A GitHub Actions workflow now imports the project and performs a short headless main-scene smoke test with Godot 4.4.1 on pushes and pull requests. See [Build and Test](docs/BUILD_AND_TEST.md) for local, multiplayer, and Android release gates. The workflow has been committed but must run in GitHub Actions before its result can be reported. No APK has been built or device-tested yet.
+A GitHub Actions workflow now imports the project and performs a short headless main-scene smoke test with Godot 4.4.1 on pushes and pull requests. See [Build and Test](docs/BUILD_AND_TEST.md) for local, multiplayer, and Android release gates. The Godot 4.4.1 import and headless main-scene smoke test passed in GitHub Actions for code commit `3ebf64bb9bcc51fbf355acab4236991956cf9a9d`. This validates import/startup for that code snapshot, not full gameplay, multiplayer behavior, Android export, or device performance. No APK has been built or device-tested yet.
 
 
 Remote sprint drain is now advanced by the host from the sprint flag in each accepted sequenced player-state update. The host applies the same 7 energy/second sprint drain and 16 energy/second idle regeneration used by the local controller, caps session energy at 100, and sends rate-limited energy corrections to the client. Dash and elemental abilities debit this same energy ledger, so the costs and sprint drain no longer use separate competing calculations. This remains session-only energy and does not yet make movement physics authoritative.
