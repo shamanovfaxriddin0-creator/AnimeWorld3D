@@ -159,13 +159,13 @@ func _layout_controls() -> void:
     var gap := unit * 0.12
     var margin := maxf(12.0, unit * 0.22)
 
+    var stick_size := clampf(minf(viewport_size.x, viewport_size.y) * 0.245, 132.0, 164.0)
     if is_instance_valid(movement_joystick):
-        var stick_size := clampf(minf(viewport_size.x, viewport_size.y) * 0.245, 132.0, 164.0)
         movement_joystick.position = Vector2(margin, viewport_size.y - stick_size - margin)
         movement_joystick.size = Vector2(stick_size, stick_size)
 
-    _place("sprint", Vector2(margin + unit * 1.65, -unit * 2.0 - gap - margin), Vector2(unit, unit), false)
-    _place("talk", Vector2(margin + unit * 2.75 + gap * 2.0, -margin), Vector2(unit, unit), false)
+    _place("sprint", Vector2(margin, -stick_size - margin - unit - gap), Vector2(unit, unit), false)
+    _place("talk", Vector2(margin + stick_size + 8.0, -unit - margin), Vector2(unit, unit), false)
 
     _place("attack", Vector2(-unit - margin, -unit - margin), Vector2(unit, unit), true)
     _place("power", Vector2(-unit * 2.0 - gap - margin, -unit * 2.0 - gap - margin), Vector2(unit, unit), true)
