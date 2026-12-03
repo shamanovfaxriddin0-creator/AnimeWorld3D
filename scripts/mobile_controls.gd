@@ -3,6 +3,7 @@ extends CanvasLayer
 signal attack_pressed
 signal power_pressed
 signal jump_pressed
+signal weapon_switch_pressed
 
 func _ready() -> void:
     if not DisplayServer.is_touchscreen_available():
@@ -14,6 +15,7 @@ func _ready() -> void:
     _add_action_button("ATK", Vector2(-184, -104), attack_pressed.emit)
     _add_action_button("POWER", Vector2(-112, -184), power_pressed.emit)
     _add_action_button("JUMP", Vector2(-112, -32), jump_pressed.emit)
+    _add_action_button("SWAP", Vector2(-184, -32), weapon_switch_pressed.emit)
 
 func _add_move_button(caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
