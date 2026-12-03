@@ -562,7 +562,10 @@ func _damage_enemies(amount: int, radius: float, front_dot: float) -> void:
             if forward.dot(offset.normalized()) < front_dot:
                 continue
         if enemy.has_method("take_damage"):
-            enemy.take_damage(amount)
+            if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+                enemy.take_damage(amount)
+            elif enemy.has_method("get_network_health"):
+                NetworkManager.request_enemy_damage(enemy, amount, radius, front_dot)
 
 func gain_xp(amount: int) -> void:
     if amount <= 0:
