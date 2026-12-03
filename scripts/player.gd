@@ -693,6 +693,10 @@ func apply_server_potion_use(new_count: int, new_health: int) -> void:
     print("Host approved Small Potion use. HP: ", health)
 
 func _unlock_overlord_nova() -> void:
+    if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server():
+        if not overlord_nova_unlocked and int(inventory.get("Overlord Core", 0)) > 0 and has_node("/root/NetworkManager"):
+            NetworkManager.request_ability_unlock("overlord_nova_unlocked", "Overlord Core")
+        return
     if not _can_spend_progression_locally():
         return
     if overlord_nova_unlocked:
@@ -708,6 +712,40 @@ func _unlock_overlord_nova() -> void:
     _update_status_hud()
     _save_game()
     print("Overlord Nova unlocked! Press R or use the HUD button.")
+
+func apply_server_ability_unlock(ability_name: String, item_name: String) -> void:
+    var expected_item := ""
+    match ability_name:
+        "overlord_nova_unlocked":
+            expected_item = "Overlord Core"
+        "frost_nova_unlocked":
+            expected_item = "Frost Crown"
+        "fire_nova_unlocked":
+            expected_item = "Flame Core"
+        "sky_nova_unlocked":
+            expected_item = "Sky Core"
+        _:
+            return
+    if item_name != expected_item:
+        return
+    var item_count := int(inventory.get(item_name, 0))
+    if item_count > 0:
+        inventory[item_name] = item_count - 1
+        if int(inventory[item_name]) <= 0:
+            inventory.erase(item_name)
+    match ability_name:
+        "overlord_nova_unlocked":
+            overlord_nova_unlocked = true
+        "frost_nova_unlocked":
+            frost_nova_unlocked = true
+        "fire_nova_unlocked":
+            fire_nova_unlocked = true
+        "sky_nova_unlocked":
+            sky_nova_unlocked = true
+    _refresh_inventory_ui()
+    _update_status_hud()
+    _save_game()
+    print("Host approved ability unlock: ", ability_name)
 
 func _summon_ice_dragon() -> void:
     if not frost_nova_unlocked or dragon_cooldown > 0.0 or is_instance_valid(active_ice_dragon):
@@ -727,6 +765,10 @@ func _frost_button_pressed() -> void:
         _unlock_frost_nova()
 
 func _unlock_frost_nova() -> void:
+    if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server():
+        if not frost_nova_unlocked and int(inventory.get("Frost Crown", 0)) > 0 and has_node("/root/NetworkManager"):
+            NetworkManager.request_ability_unlock("frost_nova_unlocked", "Frost Crown")
+        return
     if not _can_spend_progression_locally():
         return
     if frost_nova_unlocked:
@@ -744,6 +786,10 @@ func _unlock_frost_nova() -> void:
     print("Glacier Nova unlocked! Press T or use the HUD button.")
 
 func _unlock_sky_nova() -> void:
+    if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server():
+        if not sky_nova_unlocked and int(inventory.get("Sky Core", 0)) > 0 and has_node("/root/NetworkManager"):
+            NetworkManager.request_ability_unlock("sky_nova_unlocked", "Sky Core")
+        return
     if not _can_spend_progression_locally():
         return
     if sky_nova_unlocked or int(inventory.get("Sky Core", 0)) < 1:
@@ -787,6 +833,10 @@ func _spawn_sky_nova_effect() -> void:
     tween.tween_callback(nova.queue_free)
 
 func _unlock_fire_nova() -> void:
+    if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server():
+        if not fire_nova_unlocked and int(inventory.get("Flame Core", 0)) > 0 and has_node("/root/NetworkManager"):
+            NetworkManager.request_ability_unlock("fire_nova_unlocked", "Flame Core")
+        return
     if not _can_spend_progression_locally():
         return
     if fire_nova_unlocked or int(inventory.get("Flame Core", 0)) < 1:
