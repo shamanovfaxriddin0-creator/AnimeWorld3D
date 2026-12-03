@@ -76,7 +76,7 @@ func _physics_process(delta: float) -> void:
     dash_cooldown = maxf(0.0, dash_cooldown - delta)
     if sprinting and energy > 0:
         energy_fraction -= SPRINT_ENERGY_PER_SECOND * delta
-    elif power_timer <= 0.0 and energy < max_energy:
+    elif not sprinting and power_timer <= 0.0 and energy < max_energy:
         energy_fraction += ENERGY_REGEN_PER_SECOND * delta
     while energy_fraction >= 1.0 and energy < max_energy:
         energy += 1
@@ -160,6 +160,10 @@ func _dash() -> void:
         return
     var input_x := Input.get_axis("ui_left", "ui_right")
     var input_z := Input.get_axis("ui_up", "ui_down")
+    if Input.is_key_pressed(KEY_A): input_x -= 1.0
+    if Input.is_key_pressed(KEY_D): input_x += 1.0
+    if Input.is_key_pressed(KEY_W): input_z -= 1.0
+    if Input.is_key_pressed(KEY_S): input_z += 1.0
     var direction := Vector3(input_x, 0.0, input_z).normalized()
     if direction.length() < 0.01:
         direction = -global_transform.basis.z
