@@ -9,7 +9,7 @@ var wind_variant := false
 var attack_cooldown := 0.0
 var attack_windup := 0.0
 var is_attacking := false
-var player: CharacterBody3D
+var player: Node3D
 var target_refresh_timer := 0.0
 var animation_clock := 0.0
 var hit_flash_timer := 0.0
@@ -21,13 +21,15 @@ var is_dying := false
 
 
 func _refresh_target() -> void:
-    var nearest: CharacterBody3D
+    var nearest: Node3D
     var nearest_distance := INF
     for candidate in get_tree().get_nodes_in_group("players"):
-        var target := candidate as CharacterBody3D
+        var target := candidate as Node3D
         if not is_instance_valid(target):
             continue
-        if target.get("is_defeated") == true:
+        if target.has_meta("replicated_defeated") and bool(target.get_meta("replicated_defeated")):
+            continue
+        if target is CharacterBody3D and bool(target.get("is_defeated")):
             continue
         var distance := global_position.distance_squared_to(target.global_position)
         if distance < nearest_distance:
@@ -71,7 +73,7 @@ func _physics_process(delta: float) -> void:
         else:
             velocity.x = 0.0
             velocity.z = 0.0
-            if attack_cooldown <= 0.0 and attack_windup <= 0.0 and not is_attacking and player.has_method("take_damage"):
+            if attack_cooldown <= 0.0 and attack_windup <= 0.0 and not is_attacking:
                 attack_windup = 0.38
                 attack_cooldown = 1.4
                 is_attacking = true
@@ -84,7 +86,7 @@ func _physics_process(delta: float) -> void:
         if is_instance_valid(player):
             var attack_offset := player.global_position - global_position
             attack_offset.y = 0.0
-            if attack_offset.length() <= 2.6 and player.has_method("take_damage"):
+            if attack_offset.length() <= 2.6:
                 NetworkManager.request_player_damage(player, self, 8, 2.6)
         _play_attack_motion()
 
