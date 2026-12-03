@@ -11,6 +11,7 @@ const DASH_COOLDOWN := 1.0
 const JUMP_SPEED := 6.0
 const GRAVITY := 18.0
 const MOBILE_CONTROLS = preload("res://scripts/mobile_controls.gd")
+const ICE_DRAGON_SCRIPT = preload("res://scripts/ice_dragon.gd")
 const SAVE_PATH := "user://animeworld_save.json"
 const SAVE_VERSION := 1
 
@@ -48,6 +49,9 @@ var nova_cooldown := 0.0
 var frost_nova_unlocked := false
 var frost_nova_cooldown := 0.0
 var frost_button: Button
+var dragon_button: Button
+var dragon_cooldown := 0.0
+var active_ice_dragon: Node3D
 var xp_bar: ProgressBar
 var mobile_controls: CanvasLayer
 var health_bar: ProgressBar
@@ -104,6 +108,7 @@ func _physics_process(delta: float) -> void:
     power_timer = maxf(0.0, power_timer - delta)
     nova_cooldown = maxf(0.0, nova_cooldown - delta)
     frost_nova_cooldown = maxf(0.0, frost_nova_cooldown - delta)
+    dragon_cooldown = maxf(0.0, dragon_cooldown - delta)
     combo_window = maxf(0.0, combo_window - delta)
     if combo_window <= 0.0:
         combo_step = 0
@@ -150,6 +155,8 @@ func _physics_process(delta: float) -> void:
         _overlord_nova()
     if Input.is_key_just_pressed(KEY_T):
         _ice_nova()
+    if Input.is_key_just_pressed(KEY_G):
+        _summon_ice_dragon()
     sprinting = Input.is_key_pressed(KEY_SHIFT) or sprinting
     if Input.is_key_just_released(KEY_SHIFT):
         sprinting = false
@@ -576,6 +583,17 @@ func _unlock_overlord_nova() -> void:
     _save_game()
     print("Overlord Nova unlocked! Press R or use the HUD button.")
 
+func _summon_ice_dragon() -> void:
+    if not frost_nova_unlocked or dragon_cooldown > 0.0 or is_instance_valid(active_ice_dragon):
+        return
+    active_ice_dragon = ICE_DRAGON_SCRIPT.new()
+    active_ice_dragon.owner_player = self
+    get_tree().current_scene.add_child(active_ice_dragon)
+    active_ice_dragon.global_position = global_position + Vector3(0, 2.2, 2.6)
+    dragon_cooldown = 45.0
+    _update_status_hud()
+    print("ICE DRAGON SUMMONED! It will fight beside you for 25 seconds.")
+
 func _frost_button_pressed() -> void:
     if frost_nova_unlocked:
         _ice_nova()
@@ -849,6 +867,12 @@ func _build_status_hud() -> void:
     frost_button.position = Vector2(270, 294)
     frost_button.custom_minimum_size = Vector2(220, 36)
     layer.add_child(frost_button)
+    dragon_button = Button.new()
+    dragon_button.text = "SUMMON ICE DRAGON [G]"
+    dragon_button.position = Vector2(20, 294)
+    dragon_button.custom_minimum_size = Vector2(220, 36)
+    dragon_button.pressed.connect(_summon_ice_dragon)
+    layer.add_child(dragon_button)
 
 func _update_status_hud() -> void:
     if is_instance_valid(health_bar):
@@ -874,6 +898,9 @@ func _update_status_hud() -> void:
     if is_instance_valid(frost_button):
         frost_button.disabled = (not frost_nova_unlocked and int(inventory.get("Frost Crown", 0)) < 1) or (frost_nova_unlocked and (frost_nova_cooldown > 0.0 or energy < 45))
         frost_button.text = "GLACIER NOVA [T]  %.0fs" % frost_nova_cooldown if frost_nova_cooldown > 0.0 else ("GLACIER NOVA UNLOCKED [T]" if frost_nova_unlocked else "USE FROST CROWN: UNLOCK ICE")
+    if is_instance_valid(dragon_button):
+        dragon_button.disabled = not frost_nova_unlocked or dragon_cooldown > 0.0 or is_instance_valid(active_ice_dragon)
+        dragon_button.text = "ICE DRAGON [G]  %.0fs" % dragon_cooldown if dragon_cooldown > 0.0 else ("ICE DRAGON ACTIVE" if is_instance_valid(active_ice_dragon) else "SUMMON ICE DRAGON [G]")
     if is_instance_valid(buy_weapon_button):
         buy_weapon_button.disabled = heavy_blade_unlocked or coins < 100
         buy_weapon_button.text = "HEAVY BLADE UNLOCKED" if heavy_blade_unlocked else "BUY HEAVY BLADE (100 COINS)"
