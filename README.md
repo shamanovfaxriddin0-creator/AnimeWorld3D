@@ -6,6 +6,8 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Procedurally generated starter island, trees, and lighting
 - Third-person player controller (WASD / arrow keys)
 - Jump, basic attack, and an original elemental burst ability
+- Three starter-island raiders with chase AI, melee attacks, and health
+- Player health, enemy damage, and area-of-effect elemental attacks
 - ENet host/join networking foundation
 
 This is an original project inspired by the broad anime-adventure RPG genre. It does not use Blox Fruits branding, maps, models, artwork, or proprietary code.
