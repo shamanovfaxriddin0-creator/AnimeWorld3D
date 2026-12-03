@@ -660,6 +660,10 @@ func apply_authoritative_combat_reward(reward_xp: int, reward_coins: int, reward
         on_raider_defeated()
 
 func use_small_potion() -> void:
+    if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server():
+        if health < max_health and int(inventory.get("Small Potion", 0)) > 0 and has_node("/root/NetworkManager"):
+            NetworkManager.request_small_potion_use()
+        return
     if not _can_spend_progression_locally():
         return
     var count := int(inventory.get("Small Potion", 0))
@@ -673,6 +677,20 @@ func use_small_potion() -> void:
     _update_status_hud()
     _save_game()
     print("Small Potion used. HP: ", health)
+
+func apply_server_potion_use(new_count: int, new_health: int) -> void:
+    if new_count < 0 or new_count > MAX_SAVED_ITEM_COUNT:
+        return
+    var local_count := int(inventory.get("Small Potion", 0))
+    if local_count > 0:
+        inventory["Small Potion"] = local_count - 1
+        if int(inventory["Small Potion"]) <= 0:
+            inventory.erase("Small Potion")
+    health = clampi(new_health, 0, max_health)
+    _refresh_inventory_ui()
+    _update_status_hud()
+    _save_game()
+    print("Host approved Small Potion use. HP: ", health)
 
 func _unlock_overlord_nova() -> void:
     if not _can_spend_progression_locally():
