@@ -51,6 +51,10 @@ var fire_nova_unlocked := false
 var fire_nova_cooldown := 0.0
 var fire_button: Button
 var flame_core_button: Button
+var sky_nova_unlocked := false
+var sky_nova_cooldown := 0.0
+var sky_button: Button
+var sky_core_button: Button
 var frost_nova_cooldown := 0.0
 var frost_button: Button
 var dragon_button: Button
@@ -115,6 +119,7 @@ func _physics_process(delta: float) -> void:
     nova_cooldown = maxf(0.0, nova_cooldown - delta)
     frost_nova_cooldown = maxf(0.0, frost_nova_cooldown - delta)
     fire_nova_cooldown = maxf(0.0, fire_nova_cooldown - delta)
+    sky_nova_cooldown = maxf(0.0, sky_nova_cooldown - delta)
     dragon_cooldown = maxf(0.0, dragon_cooldown - delta)
     combo_window = maxf(0.0, combo_window - delta)
     if combo_window <= 0.0:
@@ -168,6 +173,8 @@ func _physics_process(delta: float) -> void:
         _ice_nova()
     if Input.is_key_just_pressed(KEY_Y):
         _fire_nova()
+    if Input.is_key_just_pressed(KEY_U):
+        _sky_nova()
     if Input.is_key_just_pressed(KEY_G):
         _summon_ice_dragon()
     sprinting = Input.is_key_pressed(KEY_SHIFT) or sprinting
@@ -644,6 +651,47 @@ func _unlock_frost_nova() -> void:
     _save_game()
     print("Glacier Nova unlocked! Press T or use the HUD button.")
 
+func _unlock_sky_nova() -> void:
+    if sky_nova_unlocked or int(inventory.get("Sky Core", 0)) < 1:
+        return
+    inventory["Sky Core"] = int(inventory["Sky Core"]) - 1
+    if int(inventory["Sky Core"]) <= 0:
+        inventory.erase("Sky Core")
+    sky_nova_unlocked = true
+    _refresh_inventory_ui()
+    _update_status_hud()
+    _save_game()
+    print("SKY NOVA UNLOCKED! Press U or use the HUD button.")
+
+func _sky_nova() -> void:
+    if not sky_nova_unlocked or sky_nova_cooldown > 0.0 or energy < 60:
+        return
+    energy -= 60
+    sky_nova_cooldown = 17.0
+    _spawn_sky_nova_effect()
+    _damage_enemies(135, 10.0, -1.0)
+    _update_status_hud()
+    _save_game()
+    print("SKY NOVA! 135 wind damage in a 10m radius.")
+
+func _spawn_sky_nova_effect() -> void:
+    var nova := MeshInstance3D.new()
+    var sphere := SphereMesh.new()
+    sphere.radius = 1.0
+    sphere.height = 2.0
+    nova.mesh = sphere
+    nova.position = global_position + Vector3(0, 1.0, 0)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.3, 0.86, 1.0, 0.38)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.emission_enabled = true
+    material.emission = Color(0.12, 0.68, 1.0)
+    nova.material_override = material
+    get_tree().current_scene.add_child(nova)
+    var tween := nova.create_tween()
+    tween.tween_property(nova, "scale", Vector3(10.0, 10.0, 10.0), 0.6)
+    tween.tween_callback(nova.queue_free)
+
 func _unlock_fire_nova() -> void:
     if fire_nova_unlocked or int(inventory.get("Flame Core", 0)) < 1:
         return
@@ -755,6 +803,9 @@ func _refresh_inventory_ui() -> void:
     if is_instance_valid(flame_core_button):
         flame_core_button.disabled = fire_nova_unlocked or int(inventory.get("Flame Core", 0)) < 1
         flame_core_button.text = "FIRE NOVA UNLOCKED" if fire_nova_unlocked else "USE FLAME CORE: UNLOCK FIRE"
+    if is_instance_valid(sky_core_button):
+        sky_core_button.disabled = sky_nova_unlocked or int(inventory.get("Sky Core", 0)) < 1
+        sky_core_button.text = "SKY NOVA UNLOCKED" if sky_nova_unlocked else "USE SKY CORE: UNLOCK SKY NOVA"
 
 func take_damage(amount: int) -> void:
     health = maxi(0, health - amount)
@@ -783,6 +834,7 @@ func _save_game() -> void:
         "overlord_nova_unlocked": overlord_nova_unlocked,
         "frost_nova_unlocked": frost_nova_unlocked,
         "fire_nova_unlocked": fire_nova_unlocked,
+        "sky_nova_unlocked": sky_nova_unlocked,
         "island_quest_stage": island_quest_stage,
         "island_quest_progress": island_quest_progress
     }
@@ -824,6 +876,7 @@ func _load_game() -> void:
     overlord_nova_unlocked = bool(data.get("overlord_nova_unlocked", false))
     frost_nova_unlocked = bool(data.get("frost_nova_unlocked", false))
     fire_nova_unlocked = bool(data.get("fire_nova_unlocked", false))
+    sky_nova_unlocked = bool(data.get("sky_nova_unlocked", false))
     island_quest_stage = clampi(int(data.get("island_quest_stage", 0)), 0, 2)
     island_quest_progress = clampi(int(data.get("island_quest_progress", 0)), 0, 3)
 
@@ -940,6 +993,10 @@ func _build_status_hud() -> void:
     flame_core_button.text = "USE FLAME CORE: UNLOCK FIRE"
     flame_core_button.pressed.connect(_unlock_fire_nova)
     inventory_stack.add_child(flame_core_button)
+    sky_core_button = Button.new()
+    sky_core_button.text = "USE SKY CORE: UNLOCK SKY NOVA"
+    sky_core_button.pressed.connect(_unlock_sky_nova)
+    inventory_stack.add_child(sky_core_button)
     frost_button = Button.new()
     frost_button.text = "USE FROST CROWN: UNLOCK ICE"
     frost_button.pressed.connect(_frost_button_pressed)
@@ -958,6 +1015,12 @@ func _build_status_hud() -> void:
     fire_button.custom_minimum_size = Vector2(220, 36)
     fire_button.pressed.connect(_fire_nova)
     layer.add_child(fire_button)
+    sky_button = Button.new()
+    sky_button.text = "SKY NOVA [U]"
+    sky_button.position = Vector2(270, 374)
+    sky_button.custom_minimum_size = Vector2(220, 36)
+    sky_button.pressed.connect(_sky_nova)
+    layer.add_child(sky_button)
 
 func _update_status_hud() -> void:
     if is_instance_valid(health_bar):
@@ -992,6 +1055,12 @@ func _update_status_hud() -> void:
     if is_instance_valid(fire_button):
         fire_button.disabled = not fire_nova_unlocked or fire_nova_cooldown > 0.0 or energy < 50
         fire_button.text = "FIRE NOVA [Y]  %.0fs" % fire_nova_cooldown if fire_nova_cooldown > 0.0 else ("FIRE NOVA UNLOCKED [Y]" if fire_nova_unlocked else "FIRE NOVA LOCKED")
+    if is_instance_valid(sky_core_button):
+        sky_core_button.disabled = sky_nova_unlocked or int(inventory.get("Sky Core", 0)) < 1
+        sky_core_button.text = "SKY NOVA UNLOCKED" if sky_nova_unlocked else "USE SKY CORE: UNLOCK SKY NOVA"
+    if is_instance_valid(sky_button):
+        sky_button.disabled = not sky_nova_unlocked or sky_nova_cooldown > 0.0 or energy < 60
+        sky_button.text = "SKY NOVA [U]  %.0fs" % sky_nova_cooldown if sky_nova_cooldown > 0.0 else ("SKY NOVA UNLOCKED [U]" if sky_nova_unlocked else "SKY NOVA LOCKED")
     if is_instance_valid(buy_weapon_button):
         buy_weapon_button.disabled = heavy_blade_unlocked or coins < 100
         buy_weapon_button.text = "HEAVY BLADE UNLOCKED" if heavy_blade_unlocked else "BUY HEAVY BLADE (100 COINS)"
