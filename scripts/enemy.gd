@@ -10,6 +10,7 @@ var attack_cooldown := 0.0
 var attack_windup := 0.0
 var is_attacking := false
 var player: CharacterBody3D
+var target_refresh_timer := 0.0
 var animation_clock := 0.0
 var hit_flash_timer := 0.0
 var body_material: StandardMaterial3D
@@ -17,6 +18,21 @@ var left_arm: Node3D
 var right_arm: Node3D
 var health_fill: MeshInstance3D
 var is_dying := false
+
+
+func _refresh_target() -> void:
+    var nearest: CharacterBody3D
+    var nearest_distance := INF
+    for candidate in get_tree().get_nodes_in_group("players"):
+        if not candidate is CharacterBody3D or not is_instance_valid(candidate):
+            continue
+        if candidate.get("is_defeated") == true:
+            continue
+        var distance := global_position.distance_squared_to(candidate.global_position)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = candidate
+    player = nearest
 
 func _ready() -> void:
     add_to_group("enemies")
@@ -36,10 +52,10 @@ func _physics_process(delta: float) -> void:
     hit_flash_timer = maxf(0.0, hit_flash_timer - delta)
     animation_clock += delta
 
-    if not is_instance_valid(player):
-        var players := get_tree().get_nodes_in_group("players")
-        if not players.is_empty():
-            player = players[0] as CharacterBody3D
+    target_refresh_timer = maxf(0.0, target_refresh_timer - delta)
+    if target_refresh_timer <= 0.0 or not is_instance_valid(player):
+        _refresh_target()
+        target_refresh_timer = 0.45
 
     var moving := false
     if is_instance_valid(player):
