@@ -11,6 +11,8 @@ var remote_players: Dictionary = {}
 var boss_contributors: Dictionary = {}
 var boss_damage_contributions: Dictionary = {}
 var enemy_hit_timestamps: Dictionary = {}
+var peer_defeat_timestamps: Dictionary = {}
+const NETWORK_RESPAWN_DELAY_MSEC := 4000
 var status_label: Label
 var address_input: LineEdit
 var host_button: Button
@@ -100,7 +102,7 @@ func relay_player_state(position: Vector3, facing: float, player_health: int) ->
     if not multiplayer.is_server():
         return
     var sender_id := multiplayer.get_remote_sender_id()
-    var safe_health := clampi(player_health, 0, 20000)
+    var safe_health := _validate_remote_health(sender_id, player_health)
     _apply_remote_state(sender_id, position, facing, safe_health)
     rpc("receive_player_state", sender_id, position, facing, safe_health)
 
@@ -109,6 +111,20 @@ func receive_player_state(peer_id: int, position: Vector3, facing: float, player
     if peer_id == multiplayer.get_unique_id():
         return
     _apply_remote_state(peer_id, position, facing, player_health)
+
+func _validate_remote_health(peer_id: int, reported_health: int) -> int:
+    var safe_health := clampi(reported_health, 0, 20000)
+    var now_msec := Time.get_ticks_msec()
+    if safe_health <= 0:
+        if not peer_defeat_timestamps.has(peer_id):
+            peer_defeat_timestamps[peer_id] = now_msec
+        return 0
+    if peer_defeat_timestamps.has(peer_id):
+        var defeated_at := int(peer_defeat_timestamps[peer_id])
+        if now_msec - defeated_at < NETWORK_RESPAWN_DELAY_MSEC:
+            return 0
+        peer_defeat_timestamps.erase(peer_id)
+    return safe_health
 
 func _apply_remote_state(peer_id: int, position: Vector3, facing: float, player_health: int) -> void:
     if peer_id == multiplayer.get_unique_id():
@@ -321,6 +337,7 @@ func _on_peer_connected(peer_id: int) -> void:
     status_changed.emit("Player %d joined | %d/%d slots" % [peer_id, remote_players.size() + 1, MAX_CLIENTS])
 
 func _on_peer_disconnected(peer_id: int) -> void:
+    peer_defeat_timestamps.erase(peer_id)
     var peer_prefix := "%d:" % peer_id
     for hit_key in enemy_hit_timestamps.keys():
         if String(hit_key).begins_with(peer_prefix):
