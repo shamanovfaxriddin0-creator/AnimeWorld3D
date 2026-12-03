@@ -109,6 +109,7 @@ func _build_mobile_controls() -> void:
     mobile_controls.power_pressed.connect(_elemental_burst)
     mobile_controls.jump_pressed.connect(_jump)
     mobile_controls.weapon_switch_pressed.connect(_switch_weapon)
+    mobile_controls.nova_pressed.connect(_overlord_nova)
 
 func _jump() -> void:
     if is_on_floor():
