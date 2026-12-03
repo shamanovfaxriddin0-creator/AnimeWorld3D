@@ -155,6 +155,92 @@ func _create_remote_avatar(peer_id: int) -> Node3D:
     get_tree().current_scene.add_child(avatar)
     return avatar
 
+
+func request_enemy_damage(enemy: Node3D, amount: int, attack_radius: float, front_dot: float) -> void:
+    if not is_instance_valid(enemy) or amount <= 0:
+        return
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+        enemy.take_damage(amount)
+        return
+    if multiplayer.is_server():
+        var players := get_tree().get_nodes_in_group("players")
+        if players.is_empty():
+            return
+        var attacker := players[0] as Node3D
+        _server_apply_enemy_damage(1, String(enemy.name), amount, attack_radius, front_dot, attacker.global_position, attacker.rotation.y)
+    else:
+        rpc_id(1, "server_request_enemy_damage", String(enemy.name), amount, attack_radius, front_dot)
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_request_enemy_damage(enemy_name: String, amount: int, attack_radius: float, front_dot: float) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender_id := multiplayer.get_remote_sender_id()
+    if not remote_players.has(sender_id):
+        return
+    var attacker := remote_players[sender_id] as Node3D
+    if not is_instance_valid(attacker):
+        return
+    _server_apply_enemy_damage(sender_id, enemy_name, amount, attack_radius, front_dot, attacker.global_position, attacker.rotation.y)
+
+func _server_apply_enemy_damage(peer_id: int, enemy_name: String, amount: int, attack_radius: float, front_dot: float, attacker_position: Vector3, attacker_facing: float) -> void:
+    if amount <= 0 or amount > 200 or attack_radius <= 0.0 or attack_radius > 12.0:
+        return
+    var target: Node = null
+    for candidate in get_tree().get_nodes_in_group("enemies"):
+        if is_instance_valid(candidate) and String(candidate.name) == enemy_name:
+            target = candidate
+            break
+    if not is_instance_valid(target) or not target.has_method("take_damage"):
+        return
+    var offset: Vector3 = target.global_position - attacker_position
+    if offset.length() > attack_radius + 1.5:
+        return
+    if front_dot >= 0.0:
+        var forward := Vector3(-sin(attacker_facing), 0.0, -cos(attacker_facing))
+        var flat_offset := Vector3(offset.x, 0.0, offset.z)
+        if flat_offset.length() > 0.01 and forward.dot(flat_offset.normalized()) < front_dot:
+            return
+    target.set_meta("last_hit_peer_id", peer_id)
+    target.take_damage(amount)
+    if target.has_method("get_network_health"):
+        rpc("sync_enemy_health", enemy_name, int(target.call("get_network_health")), bool(target.get("is_dying")))
+    elif target.has_method("get_health"):
+        rpc("sync_enemy_health", enemy_name, int(target.call("get_health")), bool(target.get("is_dying")))
+
+@rpc("authority", "call_remote", "reliable")
+func sync_enemy_health(enemy_name: String, current_health: int, defeated: bool) -> void:
+    for candidate in get_tree().get_nodes_in_group("enemies"):
+        if is_instance_valid(candidate) and String(candidate.name) == enemy_name and candidate.has_method("apply_network_state"):
+            candidate.call("apply_network_state", current_health, defeated)
+            return
+
+func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "") -> void:
+    if not multiplayer.is_server():
+        return
+    if peer_id == 1:
+        _grant_local_combat_reward(xp, coins, item)
+    elif multiplayer.get_peers().has(peer_id):
+        rpc_id(peer_id, "receive_combat_reward", xp, coins, item)
+
+@rpc("authority", "call_remote", "reliable")
+func receive_combat_reward(xp: int, coins: int, item: String) -> void:
+    _grant_local_combat_reward(xp, coins, item)
+
+func _grant_local_combat_reward(xp: int, coins: int, item: String) -> void:
+    var players := get_tree().get_nodes_in_group("players")
+    if players.is_empty():
+        return
+    var player := players[0]
+    if xp > 0 and player.has_method("gain_xp"):
+        player.call("gain_xp", xp)
+    if coins > 0 and player.has_method("add_coins"):
+        player.call("add_coins", coins)
+    if not item.is_empty() and player.has_method("add_item"):
+        player.call("add_item", item, 1)
+    if player.has_method("on_raider_defeated"):
+        player.call("on_raider_defeated")
+
 func _on_peer_connected(peer_id: int) -> void:
     status_changed.emit("Player %d joined | %d/%d slots" % [peer_id, remote_players.size() + 1, MAX_CLIENTS])
 
