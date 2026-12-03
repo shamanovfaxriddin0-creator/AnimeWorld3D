@@ -174,6 +174,8 @@ func _die() -> void:
     is_dying = true
     velocity = Vector3.ZERO
     if is_instance_valid(player):
+        if player.has_method("on_raider_defeated"):
+            player.on_raider_defeated()
         if player.has_method("gain_xp"):
             player.gain_xp(25)
         if player.has_method("add_coins"):
