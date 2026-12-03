@@ -6,6 +6,7 @@ const BOSS_SCRIPT = preload("res://scripts/boss.gd")
 const NPC_SCRIPT = preload("res://scripts/npc.gd")
 const PORTAL_SCRIPT = preload("res://scripts/portal.gd")
 const BOAT_SCRIPT = preload("res://scripts/boat.gd")
+const SEA_BEAST_SCRIPT = preload("res://scripts/sea_beast.gd")
 
 func _ready() -> void:
     _make_lighting()
@@ -20,6 +21,7 @@ func _ready() -> void:
     _make_frost_raiders()
     _make_frost_boss()
     _make_boat()
+    _make_sea_beast()
     _make_hud()
 
 func _make_lighting() -> void:
@@ -200,6 +202,13 @@ func _make_boat() -> void:
     boat.set_script(BOAT_SCRIPT)
     boat.position = Vector3(42.0, -0.35, 4.0)
     add_child(boat)
+
+func _make_sea_beast() -> void:
+    var beast := Node3D.new()
+    beast.name = "SeaBeast"
+    beast.set_script(SEA_BEAST_SCRIPT)
+    beast.position = Vector3(58.0, -0.3, 20.0)
+    add_child(beast)
 
 func _make_hud() -> void:
     var layer := CanvasLayer.new()
