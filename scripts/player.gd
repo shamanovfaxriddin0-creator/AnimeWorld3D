@@ -611,7 +611,7 @@ func _xp_to_next_level() -> int:
     return 100 + (level - 1) * 50
 
 func add_coins(amount: int) -> void:
-    if amount <= 0 or (not multiplayer.multiplayer_peer is OfflineMultiplayerPeer and not multiplayer.is_server()):
+    if amount <= 0 or (not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server()):
         return
     _apply_coins(amount)
 
@@ -814,7 +814,7 @@ func _overlord_nova() -> void:
     print("OVERLORD NOVA! 70 damage in an 8m radius.")
 
 func add_item(item_name: String, amount: int = 1, authoritative: bool = false) -> void:
-    if amount <= 0 or (not authoritative and not multiplayer.multiplayer_peer is OfflineMultiplayerPeer and not multiplayer.is_server()):
+    if amount <= 0 or (not authoritative and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server()):
         return
     inventory[item_name] = int(inventory.get(item_name, 0)) + amount
     _refresh_inventory_ui()
