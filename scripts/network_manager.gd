@@ -378,7 +378,7 @@ func _server_apply_enemy_damage(peer_id: int, enemy_name: String, amount: int, a
 func broadcast_sea_beast_motion(world_position: Vector3, facing: float) -> void:
     if not multiplayer.is_server() or not world_position.is_finite() or not is_finite(facing):
         return
-    rpc_unreliable("receive_sea_beast_motion", world_position, facing)
+    rpc("receive_sea_beast_motion", world_position, facing)
 
 @rpc("authority", "call_remote", "unreliable")
 func receive_sea_beast_motion(world_position: Vector3, facing: float) -> void:
