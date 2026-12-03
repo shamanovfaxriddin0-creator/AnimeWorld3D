@@ -389,7 +389,7 @@ const ALLOWED_REWARD_ITEMS := ["", "Small Potion", "Sea Scale", "Frost Crown", "
 func _sanitize_reward_item(item: String) -> String:
     return item if ALLOWED_REWARD_ITEMS.has(item) else ""
 
-func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "") -> void:
+func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "", counts_as_raider: bool = true) -> void:
     if not multiplayer.is_server():
         return
     var safe_xp := clampi(xp, 0, MAX_REWARD_XP)
@@ -398,13 +398,13 @@ func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "") -
     if safe_xp == 0 and safe_coins == 0 and safe_item.is_empty():
         return
     if peer_id == 1:
-        _grant_local_combat_reward(safe_xp, safe_coins, safe_item)
+        _grant_local_combat_reward(safe_xp, safe_coins, safe_item, counts_as_raider)
     elif multiplayer.get_peers().has(peer_id):
-        rpc_id(peer_id, "receive_combat_reward", safe_xp, safe_coins, safe_item)
+        rpc_id(peer_id, "receive_combat_reward", safe_xp, safe_coins, safe_item, counts_as_raider)
 
 @rpc("authority", "call_remote", "reliable")
-func receive_combat_reward(xp: int, coins: int, item: String) -> void:
-    _grant_local_combat_reward(clampi(xp, 0, MAX_REWARD_XP), clampi(coins, 0, MAX_REWARD_COINS), _sanitize_reward_item(item))
+func receive_combat_reward(xp: int, coins: int, item: String, counts_as_raider: bool = true) -> void:
+    _grant_local_combat_reward(clampi(xp, 0, MAX_REWARD_XP), clampi(coins, 0, MAX_REWARD_COINS), _sanitize_reward_item(item), counts_as_raider)
 
 func record_boss_contribution(boss_name: String, peer_id: int, damage: int) -> void:
     if not multiplayer.is_server() or boss_name.is_empty() or peer_id <= 0 or damage <= 0:
@@ -454,7 +454,7 @@ func award_boss_party_reward(boss_name: String, fallback_peer_id: int, xp: int, 
     if xp_remainder > 0 or coin_remainder > 0:
         award_combat_reward(top_peer_id, xp_remainder, coin_remainder)
 
-func _grant_local_combat_reward(xp: int, coins: int, item: String) -> void:
+func _grant_local_combat_reward(xp: int, coins: int, item: String, counts_as_raider: bool = true) -> void:
     var players := get_tree().get_nodes_in_group("players")
     if players.is_empty():
         return
@@ -465,7 +465,7 @@ func _grant_local_combat_reward(xp: int, coins: int, item: String) -> void:
         player.call("add_coins", coins)
     if not item.is_empty() and player.has_method("add_item"):
         player.call("add_item", item, 1)
-    if player.has_method("on_raider_defeated"):
+    if counts_as_raider and player.has_method("on_raider_defeated"):
         player.call("on_raider_defeated")
 
 func _on_peer_connected(peer_id: int) -> void:
