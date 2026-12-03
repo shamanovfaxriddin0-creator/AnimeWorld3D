@@ -7,6 +7,8 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Third-person player controller (WASD / arrow keys)
 - Jump, two unlockable weapons, three-hit combo attacks, and an original elemental burst ability
 - Three starter-island raiders with chase AI, melee attacks, and health
+- Island Overlord boss with 300 HP, a boss health HUD, telegraphed ground slam, and heavy melee attacks
+- Boss rewards: 250 XP, 150 coins, and one Overlord Core
 - Stylized raider models with overhead health bars, hit flashes, attack motion, and defeat animation
 - Procedural anime-inspired adventurer with hair, outfit, face details, and a basic run cycle
 - Player health, enemy damage, and area-of-effect elemental attacks
@@ -29,6 +31,7 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Space: jump
 - Left mouse / J: attack
 - E: elemental burst
+- Boss fight: approach the Island Overlord on the far side of the starter island
 - I: open/close inventory
 - K: switch between unlocked weapons
 - HUD buttons: purchase Heavy Blade for 100 coins and switch weapons
