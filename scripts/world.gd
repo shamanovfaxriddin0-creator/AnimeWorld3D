@@ -4,15 +4,19 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
 const BOSS_SCRIPT = preload("res://scripts/boss.gd")
 const NPC_SCRIPT = preload("res://scripts/npc.gd")
+const PORTAL_SCRIPT = preload("res://scripts/portal.gd")
 
 func _ready() -> void:
     _make_lighting()
     _make_water()
     _make_island()
+    _make_frost_island()
+    _make_travel_portals()
     _make_player()
     _make_npc()
     _make_enemies()
     _make_boss()
+    _make_frost_raiders()
     _make_hud()
 
 func _make_lighting() -> void:
@@ -222,3 +226,122 @@ func _make_npc() -> void:
     guide.set_script(NPC_SCRIPT)
     guide.position = Vector3(-3.0, 0.0, 3.0)
     add_child(guide)
+
+func _make_frost_island() -> void:
+    var center := Vector3(100, 0, 0)
+    var island := StaticBody3D.new()
+    island.name = "FrostIsland"
+    island.position = center
+    add_child(island)
+
+    var terrain := MeshInstance3D.new()
+    var terrain_mesh := CylinderMesh.new()
+    terrain_mesh.top_radius = 32.0
+    terrain_mesh.bottom_radius = 37.0
+    terrain_mesh.height = 4.0
+    terrain.mesh = terrain_mesh
+    terrain.position.y = -2.0
+    var snow := StandardMaterial3D.new()
+    snow.albedo_color = Color(0.72, 0.86, 0.94)
+    snow.roughness = 0.96
+    terrain.material_override = snow
+    island.add_child(terrain)
+
+    var collision := CollisionShape3D.new()
+    var shape := CylinderShape3D.new()
+    shape.radius = 32.0
+    shape.height = 4.0
+    collision.shape = shape
+    collision.position.y = -2.0
+    island.add_child(collision)
+
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 881204
+    var bark := StandardMaterial3D.new()
+    bark.albedo_color = Color(0.22, 0.28, 0.34)
+    var ice := StandardMaterial3D.new()
+    ice.albedo_color = Color(0.72, 0.91, 1.0)
+    ice.roughness = 0.28
+    ice.metallic = 0.12
+    for i in range(18):
+        var angle := rng.randf_range(0.0, TAU)
+        var distance := rng.randf_range(14.0, 27.0)
+        var point := center + Vector3(cos(angle) * distance, 0, sin(angle) * distance)
+        var trunk := MeshInstance3D.new()
+        var trunk_mesh := CylinderMesh.new()
+        trunk_mesh.top_radius = 0.12
+        trunk_mesh.bottom_radius = 0.24
+        trunk_mesh.height = 2.2
+        trunk.mesh = trunk_mesh
+        trunk.position = point + Vector3(0, 1.1, 0)
+        trunk.material_override = bark
+        add_child(trunk)
+
+        for tier in range(3):
+            var crown := MeshInstance3D.new()
+            var crown_mesh := PrismMesh.new()
+            crown_mesh.size = Vector3(2.2 - tier * 0.45, 1.8, 2.2 - tier * 0.45)
+            crown.mesh = crown_mesh
+            crown.position = point + Vector3(0, 2.0 + tier * 0.78, 0)
+            crown.material_override = ice
+            add_child(crown)
+
+    for i in range(12):
+        var angle := rng.randf_range(0.0, TAU)
+        var distance := rng.randf_range(8.0, 28.0)
+        var crystal := MeshInstance3D.new()
+        var crystal_mesh := PrismMesh.new()
+        crystal_mesh.size = Vector3(rng.randf_range(0.7, 1.4), rng.randf_range(1.8, 3.6), 0.8)
+        crystal.mesh = crystal_mesh
+        crystal.position = center + Vector3(cos(angle) * distance, crystal_mesh.size.y * 0.5, sin(angle) * distance)
+        crystal.rotation.y = rng.randf_range(0.0, TAU)
+        crystal.material_override = ice
+        add_child(crystal)
+
+    var shrine := MeshInstance3D.new()
+    var shrine_mesh := CylinderMesh.new()
+    shrine_mesh.top_radius = 2.4
+    shrine_mesh.bottom_radius = 3.0
+    shrine_mesh.height = 0.65
+    shrine.mesh = shrine_mesh
+    shrine.position = center + Vector3(0, 0.32, -8)
+    var shrine_material := StandardMaterial3D.new()
+    shrine_material.albedo_color = Color(0.28, 0.62, 0.78)
+    shrine_material.emission_enabled = true
+    shrine_material.emission = Color(0.06, 0.28, 0.48)
+    shrine.material_override = shrine_material
+    add_child(shrine)
+
+func _make_travel_portals() -> void:
+    _spawn_portal(Vector3(30.0, 0.0, 0.0), Vector3(70.0, 1.5, 0.0), "Frost Island")
+    _spawn_portal(Vector3(70.0, 0.0, 0.0), Vector3(30.0, 1.5, 0.0), "Starter Island")
+
+func _spawn_portal(point: Vector3, destination: Vector3, destination_name: String) -> void:
+    var portal := Area3D.new()
+    portal.name = destination_name.replace(" ", "") + "Portal"
+    portal.set_script(PORTAL_SCRIPT)
+    portal.destination = destination
+    portal.destination_name = destination_name
+    portal.position = point
+    var collision := CollisionShape3D.new()
+    var shape := SphereShape3D.new()
+    shape.radius = 2.5
+    collision.shape = shape
+    collision.position.y = 1.5
+    portal.add_child(collision)
+    add_child(portal)
+
+func _make_frost_raiders() -> void:
+    var spawn_points := [
+        Vector3(92.0, 1.2, -7.0),
+        Vector3(111.0, 1.2, -10.0),
+        Vector3(108.0, 1.2, 11.0),
+        Vector3(88.0, 1.2, 12.0)
+    ]
+    for i in range(spawn_points.size()):
+        var enemy := CharacterBody3D.new()
+        enemy.name = "FrostRaider_%d" % (i + 1)
+        enemy.set_script(ENEMY_SCRIPT)
+        enemy.frost_variant = true
+        enemy.position = spawn_points[i]
+        add_child(enemy)
