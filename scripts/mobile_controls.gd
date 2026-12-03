@@ -42,7 +42,7 @@ func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         var touch := event as InputEventScreenTouch
         var viewport_size := get_viewport().get_visible_rect().size
-        if touch.pressed and touch.position.x >= viewport_size.x * 0.48 and touch.position.y < viewport_size.y * 0.78:
+        if touch.pressed and touch.position.x >= viewport_size.x * 0.48 and touch.position.y < viewport_size.y * 0.62:
             look_touch_index = touch.index
         elif not touch.pressed and touch.index == look_touch_index:
             look_touch_index = -1
