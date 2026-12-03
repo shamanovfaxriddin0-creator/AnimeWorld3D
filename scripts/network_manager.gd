@@ -9,6 +9,7 @@ const SEND_INTERVAL := 0.066
 var send_timer := 0.0
 var remote_players: Dictionary = {}
 var boss_contributors: Dictionary = {}
+var boss_damage_contributions: Dictionary = {}
 var status_label: Label
 var address_input: LineEdit
 var host_button: Button
@@ -203,9 +204,10 @@ func _server_apply_enemy_damage(peer_id: int, enemy_name: String, amount: int, a
         if flat_offset.length() > 0.01 and forward.dot(flat_offset.normalized()) < front_dot:
             return
     target.set_meta("last_hit_peer_id", peer_id)
+    var health_before := int(target.call("get_network_health")) if target.has_method("get_network_health") else amount
     target.take_damage(amount)
     if target.is_in_group("bosses"):
-        record_boss_contribution(String(target.name), peer_id)
+        record_boss_contribution(String(target.name), peer_id, mini(amount, health_before))
     if target.has_method("get_network_health"):
         rpc("sync_enemy_health", enemy_name, int(target.call("get_network_health")), bool(target.get("is_dying")))
     elif target.has_method("get_health"):
@@ -230,27 +232,53 @@ func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "") -
 func receive_combat_reward(xp: int, coins: int, item: String) -> void:
     _grant_local_combat_reward(xp, coins, item)
 
-func record_boss_contribution(boss_name: String, peer_id: int) -> void:
-    if not multiplayer.is_server() or boss_name.is_empty() or peer_id <= 0:
+func record_boss_contribution(boss_name: String, peer_id: int, damage: int) -> void:
+    if not multiplayer.is_server() or boss_name.is_empty() or peer_id <= 0 or damage <= 0:
         return
     var contributors: Array = boss_contributors.get(boss_name, [])
     if not contributors.has(peer_id):
         contributors.append(peer_id)
     boss_contributors[boss_name] = contributors
+    var damage_by_peer: Dictionary = boss_damage_contributions.get(boss_name, {})
+    damage_by_peer[peer_id] = int(damage_by_peer.get(peer_id, 0)) + damage
+    boss_damage_contributions[boss_name] = damage_by_peer
 
 func award_boss_party_reward(boss_name: String, fallback_peer_id: int, xp: int, coins: int, item: String = "") -> void:
     if not multiplayer.is_server():
         return
-    var contributors: Array = boss_contributors.get(boss_name, [])
+    var damage_by_peer: Dictionary = boss_damage_contributions.get(boss_name, {})
+    boss_damage_contributions.erase(boss_name)
     boss_contributors.erase(boss_name)
-    if contributors.is_empty() and fallback_peer_id > 0:
-        contributors.append(fallback_peer_id)
-    for peer_id_value in contributors:
+    if damage_by_peer.is_empty():
+        award_combat_reward(fallback_peer_id, xp, coins, item)
+        return
+    var total_damage := 0
+    var top_peer_id := fallback_peer_id
+    var top_damage := -1
+    for peer_id_value in damage_by_peer.keys():
         var peer_id := int(peer_id_value)
-        if peer_id == multiplayer.get_unique_id():
-            _grant_local_combat_reward(xp, coins, item)
-        elif multiplayer.get_peers().has(peer_id):
-            rpc_id(peer_id, "receive_combat_reward", xp, coins, item)
+        var damage := int(damage_by_peer[peer_id_value])
+        total_damage += damage
+        if damage > top_damage:
+            top_damage = damage
+            top_peer_id = peer_id
+    if total_damage <= 0:
+        award_combat_reward(fallback_peer_id, xp, coins, item)
+        return
+    var distributed_xp := 0
+    var distributed_coins := 0
+    for peer_id_value in damage_by_peer.keys():
+        var peer_id := int(peer_id_value)
+        var share := float(damage_by_peer[peer_id_value]) / float(total_damage)
+        var player_xp := int(floor(float(xp) * share))
+        var player_coins := int(floor(float(coins) * share))
+        distributed_xp += player_xp
+        distributed_coins += player_coins
+        award_combat_reward(peer_id, player_xp, player_coins, item if peer_id == top_peer_id else "")
+    var xp_remainder := xp - distributed_xp
+    var coin_remainder := coins - distributed_coins
+    if xp_remainder > 0 or coin_remainder > 0:
+        award_combat_reward(top_peer_id, xp_remainder, coin_remainder)
 
 func _grant_local_combat_reward(xp: int, coins: int, item: String) -> void:
     var players := get_tree().get_nodes_in_group("players")
