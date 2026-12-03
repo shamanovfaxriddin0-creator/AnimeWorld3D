@@ -197,3 +197,6 @@ Remote sprint drain is now advanced by the host from the sprint flag in each acc
 ## Android export setup
 
 An Android export preset named `Android` is now included in `export_presets.cfg` for landscape debug APK preparation (arm64-v8a, min API 24, target API 34). The project is capped at 60 FPS and uses a 60 Hz physics tick. The preset contains no release signing secrets. Matching Godot 4.4.1 Android export templates and configured Android SDK/JDK are still required before an APK can be exported.
+
+
+- Co-op combat: the authoritative host targets connected remote players as well as the host player, and routes enemy/boss damage to the correct peer.
