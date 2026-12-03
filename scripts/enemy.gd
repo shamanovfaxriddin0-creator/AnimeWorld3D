@@ -7,6 +7,8 @@ var frost_variant := false
 var fire_variant := false
 var wind_variant := false
 var attack_cooldown := 0.0
+var attack_windup := 0.0
+var is_attacking := false
 var player: CharacterBody3D
 var animation_clock := 0.0
 var hit_flash_timer := 0.0
@@ -30,6 +32,7 @@ func _physics_process(delta: float) -> void:
     if is_dying:
         return
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    attack_windup = maxf(0.0, attack_windup - delta)
     hit_flash_timer = maxf(0.0, hit_flash_timer - delta)
     animation_clock += delta
 
@@ -51,13 +54,22 @@ func _physics_process(delta: float) -> void:
         else:
             velocity.x = 0.0
             velocity.z = 0.0
-            if attack_cooldown <= 0.0 and player.has_method("take_damage"):
-                _play_attack_motion()
-                NetworkManager.request_player_damage(player, self, 8, 2.6)
+            if attack_cooldown <= 0.0 and attack_windup <= 0.0 and not is_attacking and player.has_method("take_damage"):
+                attack_windup = 0.38
                 attack_cooldown = 1.4
+                is_attacking = true
+                _play_attack_windup()
     else:
         velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta)
         velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta)
+
+    if attack_windup <= 0.0 and is_attacking:
+        if is_instance_valid(player):
+            var attack_offset := player.global_position - global_position
+            attack_offset.y = 0.0
+            if attack_offset.length() <= 2.6 and player.has_method("take_damage"):
+                NetworkManager.request_player_damage(player, self, 8, 2.6)
+        _play_attack_motion()
 
     if not is_on_floor():
         velocity.y -= GRAVITY * delta
@@ -166,18 +178,33 @@ func _update_health_bar() -> void:
         health_fill.position.x = -0.43 * (1.0 - ratio)
 
 func _animate_enemy(moving: bool) -> void:
+    if is_attacking:
+        return
     var swing := sin(animation_clock * 9.0) * 0.5 if moving else 0.0
     if is_instance_valid(left_arm):
         left_arm.rotation.x = lerpf(left_arm.rotation.x, swing, 0.18)
     if is_instance_valid(right_arm):
         right_arm.rotation.x = lerpf(right_arm.rotation.x, -swing, 0.18)
 
-func _play_attack_motion() -> void:
-    if not is_instance_valid(right_arm):
+func _play_attack_windup() -> void:
+    if not is_instance_valid(right_arm) or not is_instance_valid(left_arm):
+        is_attacking = false
         return
     var tween := create_tween()
-    tween.tween_property(right_arm, "rotation:x", -1.15, 0.12)
-    tween.tween_property(right_arm, "rotation:x", 0.0, 0.20)
+    tween.set_parallel(true)
+    tween.tween_property(right_arm, "rotation:x", -0.95, 0.20)
+    tween.tween_property(left_arm, "rotation:x", 0.28, 0.20)
+
+func _play_attack_motion() -> void:
+    if not is_instance_valid(right_arm) or not is_instance_valid(left_arm):
+        is_attacking = false
+        return
+    var tween := create_tween()
+    tween.tween_property(right_arm, "rotation:x", 0.75, 0.10)
+    tween.parallel().tween_property(left_arm, "rotation:x", -0.35, 0.10)
+    tween.tween_property(right_arm, "rotation:x", 0.0, 0.16)
+    tween.parallel().tween_property(left_arm, "rotation:x", 0.0, 0.16)
+    tween.tween_callback(func(): is_attacking = false)
 
 func get_network_health() -> int:
     return health
