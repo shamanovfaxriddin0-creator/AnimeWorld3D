@@ -129,3 +129,6 @@ Sea Beast AI simulation now runs on the host in LAN multiplayer. The host period
 Multiplayer player-state packets now include the boolean boat-occupancy state. The host can select a replicated remote avatar marked as boating as a Sea Beast target, and its attacks use the existing remote-avatar damage path. Boat transforms themselves are not yet replicated as independent entities; the remote avatar position is used as the encounter target.
 
 Sea Beast attacks against remote boaters now pass through the existing host-side player-damage validation path, including range checks, damage caps, per-target cooldowns, and server-held health updates. This still uses the replicated avatar position as the boat encounter position; full boat entity replication and multi-rider boats remain future work.
+
+
+LAN sailboat state now syncs position, heading, and speed at 10 Hz. Clients send state only while aboard; the host checks sender boat occupancy, finite values, world bounds, distance to the replicated player avatar, and speed limits before relaying. Clients interpolate toward host-approved boat state. This is still client-reported transform replication rather than fully server-simulated steering/input, and the prototype has one shared StarterSailboat per world.
