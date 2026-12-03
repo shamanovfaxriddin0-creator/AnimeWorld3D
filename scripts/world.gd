@@ -377,11 +377,14 @@ func _make_volcano_island() -> void:
     island.add_child(cone)
 
     var cone_collision := CollisionShape3D.new()
-    var cone_shape := CylinderShape3D.new()
-    cone_shape.radius = 18.0
-    cone_shape.height = 15.0
+    var cone_shape := ConvexPolygonShape3D.new()
+    var cone_points := PackedVector3Array()
+    for i in range(12):
+        var angle := TAU * float(i) / 12.0
+        cone_points.append(Vector3(cos(angle) * 18.0, 0.0, -4.0 + sin(angle) * 18.0))
+        cone_points.append(Vector3(cos(angle) * 2.0, 15.0, -4.0 + sin(angle) * 2.0))
+    cone_shape.points = cone_points
     cone_collision.shape = cone_shape
-    cone_collision.position = Vector3(0, 7.5, -4.0)
     island.add_child(cone_collision)
 
     var crater := MeshInstance3D.new()
@@ -461,7 +464,7 @@ func _make_fire_emperor() -> void:
     var boss := CharacterBody3D.new()
     boss.name = "FireEmperor"
     boss.set_script(FIRE_EMPEROR_SCRIPT)
-    boss.position = Vector3(200.0, 0.0, -17.0)
+    boss.position = Vector3(200.0, 0.0, 18.0)
     add_child(boss)
 
 func _make_travel_portals() -> void:
