@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
         attack_timer = 2.6
         _attack_player()
     attack_clock += delta
-    global_position.y = -0.3 + sin(attack_clock * 1.7) * 0.28
+    global_position.y = -1.85 + sin(attack_clock * 1.7) * 0.28
     if is_instance_valid(health_label):
         health_label.text = "SEA BEAST  %d / %d" % [health, max_health]
 
