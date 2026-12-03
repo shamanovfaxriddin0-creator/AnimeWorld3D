@@ -49,7 +49,7 @@ func _physics_process(delta: float) -> void:
 
 func _build_mobile_controls() -> void:
     mobile_controls = MOBILE_CONTROLS.new()
-    get_tree().root.add_child.call_deferred(mobile_controls)
+    add_child(mobile_controls)
     mobile_controls.attack_pressed.connect(_basic_attack)
     mobile_controls.power_pressed.connect(_elemental_burst)
     mobile_controls.jump_pressed.connect(_jump)
