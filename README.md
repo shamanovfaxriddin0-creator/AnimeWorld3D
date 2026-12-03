@@ -186,3 +186,8 @@ A GitHub Actions workflow now imports the project and performs a short headless 
 
 
 Remote sprint drain is now advanced by the host from the sprint flag in each accepted sequenced player-state update. The host applies the same 7 energy/second sprint drain and 16 energy/second idle regeneration used by the local controller, caps session energy at 100, and sends rate-limited energy corrections to the client. Dash and elemental abilities debit this same energy ledger, so the costs and sprint drain no longer use separate competing calculations. This remains session-only energy and does not yet make movement physics authoritative.
+
+
+## Android export setup
+
+An Android export preset named `Android` is now included in `export_presets.cfg` for landscape debug APK preparation (arm64-v8a, min API 24, target API 34). The project is capped at 60 FPS and uses a 60 Hz physics tick. The preset contains no release signing secrets. Matching Godot 4.4.1 Android export templates and configured Android SDK/JDK are still required before an APK can be exported.
