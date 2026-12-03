@@ -184,7 +184,7 @@ func server_request_enemy_damage(enemy_name: String, amount: int, attack_radius:
     _server_apply_enemy_damage(sender_id, enemy_name, amount, attack_radius, front_dot, attacker.global_position, attacker.rotation.y)
 
 func _server_apply_enemy_damage(peer_id: int, enemy_name: String, amount: int, attack_radius: float, front_dot: float, attacker_position: Vector3, attacker_facing: float) -> void:
-    if amount <= 0 or amount > 200 or attack_radius <= 0.0 or attack_radius > 12.0:
+    if amount <= 0 or amount > 135 or attack_radius <= 0.0 or attack_radius > 12.0:
         return
     var target: Node = null
     for candidate in get_tree().get_nodes_in_group("enemies"):
