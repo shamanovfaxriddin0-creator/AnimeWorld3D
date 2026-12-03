@@ -146,3 +146,7 @@ Combat XP, coins, and item drops for multiplayer now flow through the host-issue
 ### Save-data validation
 
 Loading a local save now bounds the player level and XP, derives maximum health/energy from level instead of trusting edited save values, caps stored coins, and accepts only the game's known inventory item names with numeric counts capped at 9,999. This hardens malformed or manually edited local save files; it is not cryptographic anti-cheat and does not replace server-owned persistent profiles.
+
+### Multiplayer transaction safety
+
+Until a server-owned inventory and currency transaction protocol is available, clients cannot locally purchase the Heavy Blade or consume potions/cores/crowns to unlock abilities while connected to a remote host. Offline play and the host remain available. This deliberately fails closed rather than trusting client-side coin/item balances; full multiplayer shop and item use require authoritative server-side balance and inventory state.
