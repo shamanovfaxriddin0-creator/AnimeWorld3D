@@ -118,3 +118,6 @@ The host also rejects remote movement updates while a peer is in the server-enfo
 
 
 The server-side reward item allowlist includes the Sea Beast's `Sea Scale` drop as well as the boss cores, Frost Crown, and Small Potion. The Sea Beast's current defeat/reward flow is still local to each game instance and is not yet a server-authoritative multiplayer encounter.
+
+
+The Sea Beast now exposes network health and accepts the same host-validated enemy-damage flow as other enemy-group targets. In LAN sessions, its defeat reward (400 XP, 250 coins, one Sea Scale) is granted by the host to the peer credited with the defeating hit; health/defeat state is broadcast to clients. The Sea Beast's movement and target-selection AI are still locally simulated, so its full encounter is not yet server-authoritative.
