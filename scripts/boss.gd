@@ -247,11 +247,19 @@ func _begin_slam() -> void:
 func _execute_slam() -> void:
     if is_instance_valid(warning_ring):
         warning_ring.queue_free()
-    if is_instance_valid(player):
-        var offset := player.global_position - global_position
+    var slam_radius := 9.0 if frost_variant else 7.0
+    for candidate in get_tree().get_nodes_in_group("players"):
+        var target := candidate as Node3D
+        if not is_instance_valid(target):
+            continue
+        if target.has_meta("replicated_defeated") and bool(target.get_meta("replicated_defeated")):
+            continue
+        if target is CharacterBody3D and bool(target.get("is_defeated")):
+            continue
+        var offset := target.global_position - global_position
         offset.y = 0.0
-        if offset.length() <= (9.0 if frost_variant else 7.0):
-            NetworkManager.request_player_damage(player, self, 36 if frost_variant else 28, 9.5 if frost_variant else 7.5)
+        if offset.length() <= slam_radius:
+            NetworkManager.request_player_damage(target, self, 36 if frost_variant else 28, 9.5 if frost_variant else 7.5)
     var shockwave := MeshInstance3D.new()
     var mesh := TorusMesh.new()
     mesh.inner_radius = 0.7
