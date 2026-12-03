@@ -89,6 +89,7 @@ func _begin_burst() -> void:
     ring_mesh.outer_radius = 8.7
     warning_ring = MeshInstance3D.new()
     warning_ring.mesh = ring_mesh
+    warning_ring.rotation_degrees.x = 90
     warning_ring.position = Vector3(0, 0.18, 0)
     warning_ring.material_override = _mat(Color(1.0, 0.28, 0.04), Color(1.0, 0.12, 0.0))
     add_child(warning_ring)
