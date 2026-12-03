@@ -10,6 +10,7 @@ var frost_variant := false
 
 var health := MAX_HEALTH
 var player: CharacterBody3D
+var target_refresh_timer := 0.0
 var attack_cooldown := 2.0
 var slam_cooldown := 6.0
 var slam_windup := 0.0
@@ -27,6 +28,21 @@ var warning_ring: MeshInstance3D
 var attack_motion_active := false
 var boss_hud_layer: CanvasLayer
 
+
+func _refresh_target() -> void:
+    var nearest: CharacterBody3D
+    var nearest_distance := INF
+    for candidate in get_tree().get_nodes_in_group("players"):
+        if not candidate is CharacterBody3D or not is_instance_valid(candidate):
+            continue
+        if candidate.get("is_defeated") == true:
+            continue
+        var distance := global_position.distance_squared_to(candidate.global_position)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = candidate
+    player = nearest
+
 func _ready() -> void:
     add_to_group("enemies")
     add_to_group("bosses")
@@ -43,10 +59,10 @@ func _physics_process(delta: float) -> void:
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     slam_cooldown = maxf(0.0, slam_cooldown - delta)
 
-    if not is_instance_valid(player):
-        var players := get_tree().get_nodes_in_group("players")
-        if not players.is_empty():
-            player = players[0] as CharacterBody3D
+    target_refresh_timer = maxf(0.0, target_refresh_timer - delta)
+    if target_refresh_timer <= 0.0 or not is_instance_valid(player):
+        _refresh_target()
+        target_refresh_timer = 0.45
 
     if is_instance_valid(boss_hud_layer) and is_instance_valid(player):
         boss_hud_layer.visible = global_position.distance_to(player.global_position) <= 24.0
