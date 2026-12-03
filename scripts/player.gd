@@ -114,18 +114,20 @@ func _physics_process(delta: float) -> void:
     attack_timer = maxf(0.0, attack_timer - delta)
     dash_timer = maxf(0.0, dash_timer - delta)
     dash_cooldown = maxf(0.0, dash_cooldown - delta)
-    if sprinting and energy > 0:
-        energy_fraction -= SPRINT_ENERGY_PER_SECOND * delta
-    elif not sprinting and power_timer <= 0.0 and energy < max_energy:
-        energy_fraction += ENERGY_REGEN_PER_SECOND * delta
-    while energy_fraction >= 1.0 and energy < max_energy:
-        energy += 1
-        energy_fraction -= 1.0
-    while energy_fraction <= -1.0 and energy > 0:
-        energy -= 1
-        energy_fraction += 1.0
-    if energy <= 0 or energy >= max_energy:
-        energy_fraction = 0.0
+    var local_energy_authority := multiplayer.multiplayer_peer is OfflineMultiplayerPeer or multiplayer.is_server()
+    if local_energy_authority:
+        if sprinting and energy > 0:
+            energy_fraction -= SPRINT_ENERGY_PER_SECOND * delta
+        elif not sprinting and power_timer <= 0.0 and energy < max_energy:
+            energy_fraction += ENERGY_REGEN_PER_SECOND * delta
+        while energy_fraction >= 1.0 and energy < max_energy:
+            energy += 1
+            energy_fraction -= 1.0
+        while energy_fraction <= -1.0 and energy > 0:
+            energy -= 1
+            energy_fraction += 1.0
+        if energy <= 0 or energy >= max_energy:
+            energy_fraction = 0.0
     _update_status_hud()
     _animate_character(delta)
     if is_instance_valid(camera_pivot):
@@ -977,6 +979,11 @@ func apply_server_health(current_health: int) -> void:
         respawn_timer = 0.0
     _update_status_hud()
     _save_game()
+
+func apply_server_energy(current_energy: int) -> void:
+    energy = clampi(current_energy, 0, max_energy)
+    energy_fraction = 0.0
+    _update_status_hud()
 
 func take_damage(amount: int) -> void:
     if amount <= 0 or is_defeated:
