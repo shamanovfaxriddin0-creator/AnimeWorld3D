@@ -100,12 +100,17 @@ func take_damage(amount: int) -> void:
         return
     health = maxi(0, health - amount)
     _update_health_bar()
-    if is_instance_valid(body_material):
-        body_material.albedo_color = Color(1.0, 0.72, 0.62)
-        var flash := create_tween()
-        flash.tween_property(body_material, "albedo_color", Color(0.20, 0.62, 0.82) if frost_variant else (Color(0.72, 0.20, 0.035) if fire_variant else (Color(0.22, 0.68, 0.82) if wind_variant else Color(0.55, 0.12, 0.10))), 0.16)
+    _play_hit_feedback()
     if health <= 0:
         _die()
+
+func _play_hit_feedback() -> void:
+    if not is_instance_valid(body_material):
+        return
+    body_material.albedo_color = Color(1.0, 0.72, 0.62)
+    var flash := create_tween()
+    var base_color := Color(0.20, 0.62, 0.82) if frost_variant else (Color(0.72, 0.20, 0.035) if fire_variant else (Color(0.22, 0.68, 0.82) if wind_variant else Color(0.55, 0.12, 0.10)))
+    flash.tween_property(body_material, "albedo_color", base_color, 0.16)
 
 func _build_visual() -> void:
     body_material = StandardMaterial3D.new()
@@ -231,7 +236,10 @@ func get_network_health() -> int:
 func apply_network_state(current_health: int, defeated: bool) -> void:
     if is_dying:
         return
+    var previous_health := health
     health = clampi(current_health, 0, 125)
+    if health < previous_health:
+        _play_hit_feedback()
     _update_health_bar()
     if defeated:
         _die(false)
