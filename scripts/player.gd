@@ -27,6 +27,10 @@ var inventory := {"Small Potion": 2}
 var inventory_panel: PanelContainer
 var inventory_label: Label
 var potion_button: Button
+var core_button: Button
+var nova_button: Button
+var overlord_nova_unlocked := false
+var nova_cooldown := 0.0
 var xp_bar: ProgressBar
 var mobile_controls: CanvasLayer
 var health_bar: ProgressBar
@@ -51,6 +55,7 @@ func _physics_process(delta: float) -> void:
     _update_status_hud()
     _animate_character(delta)
     power_timer = maxf(0.0, power_timer - delta)
+    nova_cooldown = maxf(0.0, nova_cooldown - delta)
     combo_window = maxf(0.0, combo_window - delta)
     if combo_window <= 0.0:
         combo_step = 0
@@ -84,6 +89,8 @@ func _physics_process(delta: float) -> void:
         _toggle_inventory()
     if Input.is_key_just_pressed(KEY_K):
         _switch_weapon()
+    if Input.is_key_just_pressed(KEY_R):
+        _overlord_nova()
 
     move_and_slide()
 
@@ -388,6 +395,30 @@ func use_small_potion() -> void:
     _update_status_hud()
     print("Small Potion used. HP: ", health)
 
+func _unlock_overlord_nova() -> void:
+    if overlord_nova_unlocked:
+        return
+    var cores := int(inventory.get("Overlord Core", 0))
+    if cores < 1:
+        return
+    inventory["Overlord Core"] = cores - 1
+    if int(inventory["Overlord Core"]) <= 0:
+        inventory.erase("Overlord Core")
+    overlord_nova_unlocked = true
+    _refresh_inventory_ui()
+    _update_status_hud()
+    print("Overlord Nova unlocked! Press R or use the HUD button.")
+
+func _overlord_nova() -> void:
+    if not overlord_nova_unlocked or nova_cooldown > 0.0 or energy < 40:
+        return
+    energy -= 40
+    nova_cooldown = 12.0
+    _spawn_nova_effect()
+    _damage_enemies(70, 8.0, -1.0)
+    _update_status_hud()
+    print("OVERLORD NOVA! 70 damage in an 8m radius.")
+
 func add_item(item_name: String, amount: int = 1) -> void:
     if amount <= 0:
         return
@@ -409,6 +440,12 @@ func _refresh_inventory_ui() -> void:
     inventory_label.text = "\n".join(lines)
     if is_instance_valid(potion_button):
         potion_button.disabled = int(inventory.get("Small Potion", 0)) <= 0 or health >= max_health
+    if is_instance_valid(core_button):
+        core_button.disabled = overlord_nova_unlocked or int(inventory.get("Overlord Core", 0)) < 1
+        core_button.text = "OVERLORD NOVA UNLOCKED" if overlord_nova_unlocked else "USE CORE: UNLOCK NOVA"
+    if is_instance_valid(nova_button):
+        nova_button.disabled = not overlord_nova_unlocked or nova_cooldown > 0.0 or energy < 40
+        nova_button.text = "OVERLORD NOVA [R]  %.0fs" % nova_cooldown if nova_cooldown > 0.0 else "OVERLORD NOVA [R]"
 
 func take_damage(amount: int) -> void:
     health = maxi(0, health - amount)
@@ -482,7 +519,13 @@ func _build_status_hud() -> void:
     layer.add_child(equip_weapon_button)
 
     inventory_panel = PanelContainer.new()
-    inventory_panel.position = Vector2(20, 260)
+    nova_button = Button.new()
+    nova_button.text = "OVERLORD NOVA [R]"
+    nova_button.position = Vector2(20, 254)
+    nova_button.pressed.connect(_overlord_nova)
+    layer.add_child(nova_button)
+
+    inventory_panel.position = Vector2(20, 294)
     inventory_panel.custom_minimum_size = Vector2(220, 130)
     inventory_panel.visible = false
     layer.add_child(inventory_panel)
@@ -494,6 +537,10 @@ func _build_status_hud() -> void:
     potion_button.text = "USE SMALL POTION (+40 HP)"
     potion_button.pressed.connect(use_small_potion)
     inventory_stack.add_child(potion_button)
+    core_button = Button.new()
+    core_button.text = "USE CORE: UNLOCK NOVA"
+    core_button.pressed.connect(_unlock_overlord_nova)
+    inventory_stack.add_child(core_button)
 
 func _update_status_hud() -> void:
     if is_instance_valid(health_bar):
@@ -510,6 +557,12 @@ func _update_status_hud() -> void:
         xp_bar.value = xp
     if is_instance_valid(potion_button):
         potion_button.disabled = int(inventory.get("Small Potion", 0)) <= 0 or health >= max_health
+    if is_instance_valid(core_button):
+        core_button.disabled = overlord_nova_unlocked or int(inventory.get("Overlord Core", 0)) < 1
+        core_button.text = "OVERLORD NOVA UNLOCKED" if overlord_nova_unlocked else "USE CORE: UNLOCK NOVA"
+    if is_instance_valid(nova_button):
+        nova_button.disabled = not overlord_nova_unlocked or nova_cooldown > 0.0 or energy < 40
+        nova_button.text = "OVERLORD NOVA [R]  %.0fs" % nova_cooldown if nova_cooldown > 0.0 else "OVERLORD NOVA [R]"
     if is_instance_valid(buy_weapon_button):
         buy_weapon_button.disabled = heavy_blade_unlocked or coins < 100
         buy_weapon_button.text = "HEAVY BLADE UNLOCKED" if heavy_blade_unlocked else "BUY HEAVY BLADE (100 COINS)"
@@ -533,6 +586,24 @@ func _spawn_attack_effect(step: int = 1) -> void:
     var tween := slash.create_tween()
     tween.tween_property(slash, "scale", Vector3(1.8, 1.8, 1.8), 0.22)
     tween.tween_callback(slash.queue_free)
+
+func _spawn_nova_effect() -> void:
+    var nova := MeshInstance3D.new()
+    var sphere := SphereMesh.new()
+    sphere.radius = 1.0
+    sphere.height = 2.0
+    nova.mesh = sphere
+    nova.position = global_position + Vector3(0, 1.0, 0)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.48, 0.12, 0.88, 0.40)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.emission_enabled = true
+    material.emission = Color(0.55, 0.12, 1.0)
+    nova.material_override = material
+    get_tree().current_scene.add_child(nova)
+    var tween := nova.create_tween()
+    tween.tween_property(nova, "scale", Vector3(8.0, 8.0, 8.0), 0.48)
+    tween.tween_callback(nova.queue_free)
 
 func _spawn_burst_effect() -> void:
     var burst := MeshInstance3D.new()
