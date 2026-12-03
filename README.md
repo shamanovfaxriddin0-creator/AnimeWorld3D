@@ -12,7 +12,8 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Player health, enemy damage, and area-of-effect elemental attacks
 - Character progression with XP, level-ups, and increasing maximum health/energy
 - Raider defeat rewards: 25 XP and 5 coins per enemy
-- Coin counter and a starter inventory panel (press I); inventory data can accept item rewards
+- Coin counter and inventory panel (press I), with usable Small Potions that restore 40 HP
+- Raiders have a 35% chance to drop a Small Potion on defeat
 - ENet host/join networking foundation
 
 This is an original project inspired by the broad anime-adventure RPG genre. It does not use Blox Fruits branding, maps, models, artwork, or proprietary code.
