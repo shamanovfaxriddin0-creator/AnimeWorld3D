@@ -3,7 +3,8 @@
 An original 3D anime-inspired action RPG prototype for Godot 4, targeting Android.
 
 ## Prototype
-- Procedurally generated starter island, trees, and lighting
+- Procedurally generated starter island, trees, lighting, and an Island Guide NPC
+- First persistent quest: speak to the Island Guide, defeat three Raiders, then return for 100 XP and 75 coins
 - Third-person player controller with camera-relative movement (WASD / arrow keys), orbit camera, and adjustable pitch
 - Jump, two unlockable weapons, three-hit combo attacks, and an original elemental burst ability
 - Three starter-island raiders with chase AI, melee attacks, and health
@@ -42,10 +43,11 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Shift: sprint
 - Q: dash
 - Hold right mouse button and move mouse: orbit camera
+- F: interact with nearby NPCs and quest givers
 - Android: drag in the upper-right screen area to orbit the camera
 - HUD buttons: purchase Heavy Blade for 100 coins and switch weapons
 - Android touchscreen: SWAP button switches between unlocked weapons
-- Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, Overlord Nova, hold-to-sprint, and Dash buttons; controls resize on orientation or viewport changes
+- Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, Overlord Nova, hold-to-sprint, Dash, and TALK buttons; controls resize on orientation or viewport changes
 - Android camera: drag the upper-right play area to rotate the third-person camera; action buttons remain separate
 
 ## Multiplayer
