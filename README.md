@@ -14,6 +14,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Stylized raider models with overhead health bars, hit flashes, attack motion, and defeat animation
 - Procedural anime-inspired adventurer with hair, outfit, face details, and a basic run cycle
 - Player health, enemy damage, and area-of-effect elemental attacks
+- Energy regenerates over time; sprinting is faster but drains energy, while Dash spends 18 energy and has a 1-second cooldown
 - Character progression with XP, level-ups, and increasing maximum health/energy
 - Raider defeat rewards: 25 XP and 5 coins per enemy
 - Coin counter and inventory panel (press I), with usable Small Potions that restore 40 HP
@@ -38,9 +39,11 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Boss fight: approach the Island Overlord on the far side of the starter island
 - I: open/close inventory
 - K: switch between unlocked weapons
+- Shift: sprint
+- Q: dash
 - HUD buttons: purchase Heavy Blade for 100 coins and switch weapons
 - Android touchscreen: SWAP button switches between unlocked weapons
-- Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, and Overlord Nova buttons; controls resize on orientation or viewport changes
+- Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, Overlord Nova, hold-to-sprint, and Dash buttons; controls resize on orientation or viewport changes
 
 ## Multiplayer
 The network manager is only a connection foundation. Internet multiplayer still needs authoritative gameplay, player spawning/replication, and a reachable server.
