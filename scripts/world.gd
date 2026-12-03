@@ -9,9 +9,11 @@ const BOAT_SCRIPT = preload("res://scripts/boat.gd")
 const SEA_BEAST_SCRIPT = preload("res://scripts/sea_beast.gd")
 const FIRE_EMPEROR_SCRIPT = preload("res://scripts/fire_emperor.gd")
 const SKY_DRAGON_SCRIPT = preload("res://scripts/sky_dragon.gd")
+const GRAPHICS_SETTINGS_SCRIPT = preload("res://scripts/graphics_settings.gd")
 
 func _ready() -> void:
     _make_lighting()
+    _add_graphics_settings()
     _make_water()
     _make_island()
     _make_frost_island()
@@ -32,6 +34,12 @@ func _ready() -> void:
     _make_sea_beast()
     _make_hud()
 
+func _add_graphics_settings() -> void:
+    var settings := CanvasLayer.new()
+    settings.name = "GraphicsSettings"
+    settings.set_script(GRAPHICS_SETTINGS_SCRIPT)
+    add_child(settings)
+
 func _make_lighting() -> void:
     var sun := DirectionalLight3D.new()
     sun.name = "AnimeSun"
@@ -39,6 +47,7 @@ func _make_lighting() -> void:
     sun.light_color = Color(1.0, 0.88, 0.72)
     sun.light_energy = 1.35
     sun.shadow_enabled = true
+    sun.add_to_group("graphics_shadow_lights")
     add_child(sun)
 
     var world_env := WorldEnvironment.new()
