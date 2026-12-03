@@ -174,3 +174,12 @@ Remote LAN clients now request Small Potion use through a reliable host RPC. The
 ### Host-authoritative Heavy Blade purchase
 
 In LAN multiplayer, remote clients now request Heavy Blade purchases through a reliable host RPC. The host maintains a per-session coin ledger from combat rewards, checks the 100-coin price and one-time unlock state, deducts the balance, and returns an authoritative purchase result. The client updates its local weapon unlock and displayed balance only after host approval. The session ledger starts at zero for each connection and is cleared on disconnect; locally saved pre-session coins are intentionally not trusted by this prototype's remote-shop flow. Other inventory transactions and persistent server profiles remain future work.
+
+
+## Latest multiplayer hardening
+
+The host now approves remote Dash requests before applying them. Each approved Dash consumes 18 points from the host's per-session energy ledger and is limited by a server-side 1-second cooldown; the dash direction is derived from the host's replicated avatar facing. The ledger is cleared when the peer disconnects. Remote sprint energy drain is not yet host-authoritative, and the current session energy ledger is not a persistent player profile.
+
+## Validation and release status
+
+A GitHub Actions workflow now imports the project and performs a short headless main-scene smoke test with Godot 4.4.1 on pushes and pull requests. See [Build and Test](docs/BUILD_AND_TEST.md) for local, multiplayer, and Android release gates. The workflow has been committed but must run in GitHub Actions before its result can be reported. No APK has been built or device-tested yet.
