@@ -375,6 +375,20 @@ func _server_apply_enemy_damage(peer_id: int, enemy_name: String, amount: int, a
     elif target.has_method("get_health"):
         rpc("sync_enemy_health", enemy_name, int(target.call("get_health")), bool(target.get("is_dying")))
 
+func broadcast_sea_beast_motion(world_position: Vector3, facing: float) -> void:
+    if not multiplayer.is_server() or not world_position.is_finite() or not is_finite(facing):
+        return
+    rpc_unreliable("receive_sea_beast_motion", world_position, facing)
+
+@rpc("authority", "call_remote", "unreliable")
+func receive_sea_beast_motion(world_position: Vector3, facing: float) -> void:
+    if not world_position.is_finite() or not is_finite(facing):
+        return
+    for candidate in get_tree().get_nodes_in_group("enemies"):
+        if is_instance_valid(candidate) and candidate.has_method("apply_network_motion") and String(candidate.name).to_lower().contains("sea"):
+            candidate.call("apply_network_motion", world_position, facing)
+            return
+
 @rpc("authority", "call_remote", "reliable")
 func sync_enemy_health(enemy_name: String, current_health: int, defeated: bool) -> void:
     for candidate in get_tree().get_nodes_in_group("enemies"):
