@@ -16,6 +16,8 @@ var player_damage_timestamps: Dictionary = {}
 var peer_defeat_timestamps: Dictionary = {}
 var server_player_health: Dictionary = {}
 var server_player_max_health: Dictionary = {}
+var server_session_coins: Dictionary = {}
+var server_heavy_blade_unlocked: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
 var peer_motion_samples: Dictionary = {}
 var boat_motion_samples: Dictionary = {}
@@ -533,6 +535,8 @@ func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "", c
     var safe_item := _sanitize_reward_item(item)
     if safe_xp == 0 and safe_coins == 0 and safe_item.is_empty():
         return
+    if peer_id != 1:
+        server_session_coins[peer_id] = mini(int(server_session_coins.get(peer_id, 0)) + safe_coins, 100000000)
     if peer_id == 1:
         _grant_local_combat_reward(safe_xp, safe_coins, safe_item, counts_as_raider)
     elif multiplayer.get_peers().has(peer_id):
@@ -590,6 +594,46 @@ func award_boss_party_reward(boss_name: String, fallback_peer_id: int, xp: int, 
     if xp_remainder > 0 or coin_remainder > 0:
         award_combat_reward(top_peer_id, xp_remainder, coin_remainder)
 
+@rpc("any_peer", "call_remote", "reliable")
+func server_request_heavy_blade_purchase() -> void:
+    if not multiplayer.is_server():
+        return
+    var sender_id := multiplayer.get_remote_sender_id()
+    if sender_id <= 1 or not multiplayer.get_peers().has(sender_id):
+        return
+    if bool(server_heavy_blade_unlocked.get(sender_id, false)):
+        rpc_id(sender_id, "receive_heavy_blade_purchase", false, int(server_session_coins.get(sender_id, 0)))
+        return
+    var balance := int(server_session_coins.get(sender_id, 0))
+    if balance < 100:
+        rpc_id(sender_id, "receive_heavy_blade_purchase", false, balance)
+        return
+    balance -= 100
+    server_session_coins[sender_id] = balance
+    server_heavy_blade_unlocked[sender_id] = true
+    rpc_id(sender_id, "receive_heavy_blade_purchase", true, balance)
+
+@rpc("any_peer", "call_remote", "reliable")
+func receive_heavy_blade_purchase(success: bool, new_coin_balance: int) -> void:
+    if multiplayer.is_server():
+        return
+    if multiplayer.get_remote_sender_id() != 1:
+        return
+    if not success:
+        status_changed.emit("Heavy Blade purchase rejected | Session coins: %d" % clampi(new_coin_balance, 0, 100000000))
+        return
+    var players := get_tree().get_nodes_in_group("players")
+    if players.is_empty() or not is_instance_valid(players[0]):
+        return
+    var player := players[0]
+    if player.has_method("apply_server_heavy_blade_purchase"):
+        player.call("apply_server_heavy_blade_purchase", clampi(new_coin_balance, 0, 100000000))
+
+func request_heavy_blade_purchase() -> void:
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer or multiplayer.is_server():
+        return
+    rpc_id(1, "server_request_heavy_blade_purchase")
+
 func _grant_local_combat_reward(xp: int, coins: int, item: String, counts_as_raider: bool = true) -> void:
     var players := get_tree().get_nodes_in_group("players")
     if players.is_empty():
@@ -605,6 +649,8 @@ func _on_peer_disconnected(peer_id: int) -> void:
     peer_defeat_timestamps.erase(peer_id)
     server_player_health.erase(peer_id)
     server_player_max_health.erase(peer_id)
+    server_session_coins.erase(peer_id)
+    server_heavy_blade_unlocked.erase(peer_id)
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
     boat_motion_samples.erase(peer_id)
