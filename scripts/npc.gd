@@ -5,6 +5,7 @@ var prompt_label: Label3D
 
 func _ready() -> void:
     name = "IslandGuide"
+    add_to_group("quest_npcs")
     _build_character()
     _build_labels()
 
