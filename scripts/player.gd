@@ -954,7 +954,7 @@ func _build_status_hud() -> void:
     layer.add_child(dragon_button)
     fire_button = Button.new()
     fire_button.text = "FIRE NOVA [Y]"
-    fire_button.position = Vector2(270, 334)
+    fire_button.position = Vector2(20, 334)
     fire_button.custom_minimum_size = Vector2(220, 36)
     fire_button.pressed.connect(_fire_nova)
     layer.add_child(fire_button)
