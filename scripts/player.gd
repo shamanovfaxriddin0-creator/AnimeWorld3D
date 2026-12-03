@@ -576,6 +576,12 @@ func _unlock_overlord_nova() -> void:
     _save_game()
     print("Overlord Nova unlocked! Press R or use the HUD button.")
 
+func _frost_button_pressed() -> void:
+    if frost_nova_unlocked:
+        _ice_nova()
+    else:
+        _unlock_frost_nova()
+
 func _unlock_frost_nova() -> void:
     if frost_nova_unlocked:
         return
@@ -839,8 +845,10 @@ func _build_status_hud() -> void:
     inventory_stack.add_child(core_button)
     frost_button = Button.new()
     frost_button.text = "USE FROST CROWN: UNLOCK ICE"
-    frost_button.pressed.connect(_unlock_frost_nova)
-    inventory_stack.add_child(frost_button)
+    frost_button.pressed.connect(_frost_button_pressed)
+    frost_button.position = Vector2(270, 294)
+    frost_button.custom_minimum_size = Vector2(220, 36)
+    layer.add_child(frost_button)
 
 func _update_status_hud() -> void:
     if is_instance_valid(health_bar):
