@@ -18,6 +18,7 @@ var hover_clock := 0.0
 
 func _ready() -> void:
     add_to_group("enemies")
+    add_to_group("bosses")
     home_position = global_position
     _build_dragon()
     _build_hud()
@@ -130,7 +131,7 @@ func _defeat(grant_reward: bool = true) -> void:
                 player.add_coins(600)
                 player.add_item("Sky Core", 1)
         elif multiplayer.is_server():
-            NetworkManager.award_combat_reward(int(get_meta("last_hit_peer_id", 1)), 800, 600, "Sky Core")
+            NetworkManager.award_boss_party_reward(String(name), int(get_meta("last_hit_peer_id", 1)), 800, 600, "Sky Core")
     if is_instance_valid(hud_layer):
         hud_layer.queue_free()
     var tween := create_tween()
