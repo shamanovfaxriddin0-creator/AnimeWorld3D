@@ -7,6 +7,8 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - A controllable wooden sailboat waits off Starter Island; approach and press F or mobile TALK to board, steer with the movement controls, and press F/TALK again to disembark
 - Ocean travel includes a roaming 420-HP Sea Beast that only hunts while the player is sailing; defeat it for 400 XP, 250 coins, and a Sea Scale
 - Frost Island features a snow-covered plateau, ice-pine forest, crystal formations, a frozen shrine, four tougher Frost Raiders, and the 500-HP Frost Emperor boss
+- Volcano Island is connected to Frost Island by glowing portals and features a basalt plateau, sloped volcanic mountain, glowing lava crater and flows, ember pillars, five tougher Ember Raiders, and the 650-HP Fire Emperor boss
+- Defeating the Fire Emperor awards 650 XP, 450 coins, and a Flame Core; consume the Flame Core in the inventory to permanently unlock Fire Nova (115 damage, 9m radius, 50 energy, 15-second cooldown)
 - Frost Emperor uses a telegraphed 9m ice slam, stronger melee attacks, a proximity boss HUD, and rewards 500 XP, 300 coins, and a Frost Crown
 - Frost Crown unlocks Glacier Nova permanently: 95 damage in an 8m radius, 45 energy, and a 14-second cooldown; the ability is saved and has a dedicated touchscreen HUD button
 - Glacier Nova unlocks a summonable Ice Dragon companion: it follows the player for 25 seconds, attacks the nearest enemy for 35 damage every 2.4 seconds within 13m, and has a 45-second summon cooldown
@@ -45,8 +47,9 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - E: elemental burst
 - R: Overlord Nova (after unlocking it with the Overlord Core)
 - T: Glacier Nova (after unlocking it with the Frost Crown)
+- Y: Fire Nova (after unlocking it with the Flame Core)
 - G: Summon Ice Dragon (after unlocking Glacier Nova)
-- Boss fight: approach the Island Overlord on the far side of the starter island or the Frost Emperor near the frozen shrine
+- Boss fights: approach the Island Overlord on the far side of the starter island, Frost Emperor near the frozen shrine, or Fire Emperor at the Volcano Island altar
 - Boss health bars appear when you approach the corresponding boss
 - I: open/close inventory
 - K: switch between unlocked weapons
@@ -54,13 +57,14 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Q: dash
 - Hold right mouse button and move mouse: orbit camera
 - F: interact with nearby NPCs and quest givers
-- Walk into the glowing island portals to travel between Starter Island and Frost Island
+- Walk into the glowing island portals to travel between Starter Island, Frost Island, and Volcano Island
 - Approach the sailboat off Starter Island and press F to board; use WASD/arrow keys or the mobile directional pad to steer
 - Press F again or mobile TALK to disembark; beware of the Sea Beast in open water
 - Android: drag in the upper-right screen area to orbit the camera
 - HUD buttons: purchase Heavy Blade for 100 coins and switch weapons
 - Android touchscreen: SWAP button switches between unlocked weapons
 - Android touchscreen: Glacier Nova button unlocks with the Frost Crown and then activates the ice ability
+- Android touchscreen: Fire Nova button activates the fire ability after consuming the Flame Core
 - Android touchscreen: SUMMON ICE DRAGON calls the companion after Glacier Nova is unlocked
 - Android touchscreen: TALK boards or leaves the sailboat when close to it
 - Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, Overlord Nova, hold-to-sprint, Dash, and TALK buttons; controls resize on orientation or viewport changes
