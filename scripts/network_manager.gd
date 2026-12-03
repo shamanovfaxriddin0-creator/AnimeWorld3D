@@ -18,6 +18,8 @@ var server_player_health: Dictionary = {}
 var server_player_max_health: Dictionary = {}
 var server_session_coins: Dictionary = {}
 var server_session_potions: Dictionary = {}
+var server_session_items: Dictionary = {}
+var server_session_unlocks: Dictionary = {}
 var server_heavy_blade_unlocked: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
 var peer_motion_samples: Dictionary = {}
@@ -542,6 +544,10 @@ func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "", c
         server_session_coins[peer_id] = mini(int(server_session_coins.get(peer_id, 0)) + safe_coins, 100000000)
         if safe_item == "Small Potion":
             server_session_potions[peer_id] = mini(int(server_session_potions.get(peer_id, 0)) + 1, 9999)
+        if not safe_item.is_empty():
+            var peer_items: Dictionary = server_session_items.get(peer_id, {})
+            peer_items[safe_item] = mini(int(peer_items.get(safe_item, 0)) + 1, 9999)
+            server_session_items[peer_id] = peer_items
     if peer_id == 1:
         _grant_local_combat_reward(safe_xp, safe_coins, safe_item, counts_as_raider)
     elif multiplayer.get_peers().has(peer_id):
@@ -635,6 +641,59 @@ func request_small_potion_use() -> void:
     rpc_id(1, "server_request_small_potion_use")
 
 @rpc("any_peer", "call_remote", "reliable")
+func server_request_ability_unlock(ability_name: String, item_name: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender_id := multiplayer.get_remote_sender_id()
+    if sender_id <= 1 or not multiplayer.get_peers().has(sender_id):
+        return
+    var required_item := ""
+    match ability_name:
+        "overlord_nova_unlocked":
+            required_item = "Overlord Core"
+        "frost_nova_unlocked":
+            required_item = "Frost Crown"
+        "fire_nova_unlocked":
+            required_item = "Flame Core"
+        "sky_nova_unlocked":
+            required_item = "Sky Core"
+        _:
+            return
+    if item_name != required_item:
+        return
+    var peer_unlocks: Dictionary = server_session_unlocks.get(sender_id, {})
+    if bool(peer_unlocks.get(ability_name, false)):
+        return
+    var peer_items: Dictionary = server_session_items.get(sender_id, {})
+    var item_count := int(peer_items.get(required_item, 0))
+    if item_count <= 0:
+        return
+    item_count -= 1
+    if item_count <= 0:
+        peer_items.erase(required_item)
+    else:
+        peer_items[required_item] = item_count
+    server_session_items[sender_id] = peer_items
+    peer_unlocks[ability_name] = true
+    server_session_unlocks[sender_id] = peer_unlocks
+    rpc_id(sender_id, "receive_server_ability_unlock", ability_name, required_item)
+
+@rpc("any_peer", "call_remote", "reliable")
+func receive_server_ability_unlock(ability_name: String, item_name: String) -> void:
+    if multiplayer.is_server() or multiplayer.get_remote_sender_id() != 1:
+        return
+    var players := get_tree().get_nodes_in_group("players")
+    if players.is_empty() or not is_instance_valid(players[0]):
+        return
+    if players[0].has_method("apply_server_ability_unlock"):
+        players[0].call("apply_server_ability_unlock", ability_name, item_name)
+
+func request_ability_unlock(ability_name: String, item_name: String) -> void:
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer or multiplayer.is_server():
+        return
+    rpc_id(1, "server_request_ability_unlock", ability_name, item_name)
+
+@rpc("any_peer", "call_remote", "reliable")
 func server_request_heavy_blade_purchase() -> void:
     if not multiplayer.is_server():
         return
@@ -691,6 +750,8 @@ func _on_peer_disconnected(peer_id: int) -> void:
     server_player_max_health.erase(peer_id)
     server_session_coins.erase(peer_id)
     server_session_potions.erase(peer_id)
+    server_session_items.erase(peer_id)
+    server_session_unlocks.erase(peer_id)
     server_heavy_blade_unlocked.erase(peer_id)
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
