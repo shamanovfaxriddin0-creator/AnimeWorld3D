@@ -56,6 +56,11 @@ var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var animation_clock := 0.0
 var save_elapsed := 0.0
+var camera_pivot: Node3D
+const CAMERA_TOUCH_SENSITIVITY := 0.006
+const CAMERA_MOUSE_SENSITIVITY := 0.0035
+const CAMERA_MIN_PITCH := -0.95
+const CAMERA_MAX_PITCH := -0.08
 
 func _ready() -> void:
     add_to_group("players")
@@ -101,7 +106,8 @@ func _physics_process(delta: float) -> void:
     if Input.is_key_pressed(KEY_W): z_axis -= 1.0
     if Input.is_key_pressed(KEY_S): z_axis += 1.0
 
-    var move_dir := Vector3(x_axis, 0, z_axis).normalized()
+    var camera_basis := camera_pivot.global_transform.basis if is_instance_valid(camera_pivot) else global_transform.basis
+    var move_dir := (camera_basis.x * x_axis + camera_basis.z * z_axis).normalized()
     var current_speed := SPRINT_SPEED if sprinting and energy > 0 else MOVE_SPEED
     if dash_timer > 0.0:
         velocity.x = dash_direction.x * DASH_SPEED
@@ -147,6 +153,7 @@ func _build_mobile_controls() -> void:
     mobile_controls.nova_pressed.connect(_overlord_nova)
     mobile_controls.dash_pressed.connect(_dash)
     mobile_controls.sprint_changed.connect(_set_sprinting)
+    mobile_controls.camera_dragged.connect(_rotate_camera)
 
 func _jump() -> void:
     if is_on_floor():
@@ -164,7 +171,8 @@ func _dash() -> void:
     if Input.is_key_pressed(KEY_D): input_x += 1.0
     if Input.is_key_pressed(KEY_W): input_z -= 1.0
     if Input.is_key_pressed(KEY_S): input_z += 1.0
-    var direction := Vector3(input_x, 0.0, input_z).normalized()
+    var camera_basis := camera_pivot.global_transform.basis if is_instance_valid(camera_pivot) else global_transform.basis
+    var direction := (camera_basis.x * input_x + camera_basis.z * input_z).normalized()
     if direction.length() < 0.01:
         direction = -global_transform.basis.z
     dash_direction = direction.normalized()
@@ -276,15 +284,32 @@ func _animate_character(delta: float) -> void:
             right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, 0.0, delta * 8.0)
 
 func _build_camera() -> void:
-    var pivot := Node3D.new()
-    pivot.position = Vector3(0, 2.0, 0)
-    add_child(pivot)
+    camera_pivot = Node3D.new()
+    camera_pivot.name = "CameraPivot"
+    camera_pivot.position = Vector3(0, 2.0, 0)
+    camera_pivot.rotation.x = deg_to_rad(-18.0)
+    add_child(camera_pivot)
 
     var camera := Camera3D.new()
     camera.position = Vector3(0, 3.5, 7.5)
-    camera.rotation_degrees = Vector3(-18, 0, 0)
     camera.current = true
-    pivot.add_child(camera)
+    camera_pivot.add_child(camera)
+
+func _rotate_camera(relative: Vector2) -> void:
+    if not is_instance_valid(camera_pivot):
+        return
+    camera_pivot.rotation.y -= relative.x * CAMERA_TOUCH_SENSITIVITY
+    camera_pivot.rotation.x = clampf(
+        camera_pivot.rotation.x - relative.y * CAMERA_TOUCH_SENSITIVITY,
+        CAMERA_MIN_PITCH,
+        CAMERA_MAX_PITCH
+    )
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+        var motion := event as InputEventMouseMotion
+        _rotate_camera(motion.relative / CAMERA_TOUCH_SENSITIVITY * CAMERA_MOUSE_SENSITIVITY)
+
 
 func _build_sword() -> void:
     sword_root = Node3D.new()
