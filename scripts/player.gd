@@ -100,6 +100,10 @@ func _ready() -> void:
     _build_status_hud()
     _refresh_inventory_ui()
 
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+        _save_game()
+
 func _physics_process(delta: float) -> void:
     if is_defeated:
         respawn_timer = maxf(0.0, respawn_timer - delta)
