@@ -582,6 +582,11 @@ func _damage_enemies(amount: int, radius: float, front_dot: float) -> void:
                 NetworkManager.request_enemy_damage(enemy, amount, radius, front_dot)
 
 func gain_xp(amount: int) -> void:
+    if amount <= 0 or (not multiplayer.multiplayer_peer is OfflineMultiplayerPeer and not multiplayer.is_server()):
+        return
+    _apply_xp(amount)
+
+func _apply_xp(amount: int) -> void:
     if amount <= 0:
         return
     xp += amount
@@ -602,11 +607,26 @@ func _xp_to_next_level() -> int:
     return 100 + (level - 1) * 50
 
 func add_coins(amount: int) -> void:
+    if amount <= 0 or (not multiplayer.multiplayer_peer is OfflineMultiplayerPeer and not multiplayer.is_server()):
+        return
+    _apply_coins(amount)
+
+func _apply_coins(amount: int) -> void:
     if amount <= 0:
         return
     coins += amount
     _update_status_hud()
     _save_game()
+
+func apply_authoritative_combat_reward(reward_xp: int, reward_coins: int, reward_item: String, counts_as_raider: bool = true) -> void:
+    if reward_xp < 0 or reward_coins < 0 or reward_xp > 1000 or reward_coins > 1000:
+        return
+    _apply_xp(reward_xp)
+    _apply_coins(reward_coins)
+    if not reward_item.is_empty():
+        add_item(reward_item, 1, true)
+    if counts_as_raider:
+        on_raider_defeated()
 
 func use_small_potion() -> void:
     var count := int(inventory.get("Small Potion", 0))
@@ -789,8 +809,8 @@ func _overlord_nova() -> void:
     _update_status_hud()
     print("OVERLORD NOVA! 70 damage in an 8m radius.")
 
-func add_item(item_name: String, amount: int = 1) -> void:
-    if amount <= 0:
+func add_item(item_name: String, amount: int = 1, authoritative: bool = false) -> void:
+    if amount <= 0 or (not authoritative and not multiplayer.multiplayer_peer is OfflineMultiplayerPeer and not multiplayer.is_server()):
         return
     inventory[item_name] = int(inventory.get(item_name, 0)) + amount
     _refresh_inventory_ui()
