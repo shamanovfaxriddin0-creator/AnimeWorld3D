@@ -4,6 +4,7 @@ const MOVE_SPEED := 2.8
 const GRAVITY := 18.0
 var health := 60
 var frost_variant := false
+var fire_variant := false
 var attack_cooldown := 0.0
 var player: CharacterBody3D
 var animation_clock := 0.0
@@ -18,6 +19,8 @@ func _ready() -> void:
     add_to_group("enemies")
     if frost_variant:
         health = 85
+    elif fire_variant:
+        health = 110
     _build_visual()
 
 func _physics_process(delta: float) -> void:
@@ -66,18 +69,18 @@ func take_damage(amount: int) -> void:
     if is_instance_valid(body_material):
         body_material.albedo_color = Color(1.0, 0.72, 0.62)
         var flash := create_tween()
-        flash.tween_property(body_material, "albedo_color", Color(0.20, 0.62, 0.82) if frost_variant else Color(0.55, 0.12, 0.10), 0.16)
+        flash.tween_property(body_material, "albedo_color", Color(0.20, 0.62, 0.82) if frost_variant else (Color(0.72, 0.20, 0.035) if fire_variant else Color(0.55, 0.12, 0.10)), 0.16)
     if health <= 0:
         _die()
 
 func _build_visual() -> void:
     body_material = StandardMaterial3D.new()
-    body_material.albedo_color = Color(0.20, 0.62, 0.82) if frost_variant else Color(0.55, 0.12, 0.10)
+    body_material.albedo_color = Color(0.20, 0.62, 0.82) if frost_variant else (Color(0.72, 0.20, 0.035) if fire_variant else Color(0.55, 0.12, 0.10))
     body_material.roughness = 0.72
     _make_capsule(0.36, 0.82, Vector3(0, 1.0, 0), body_material)
     _make_sphere(Vector3(0, 1.78, 0), Vector3(0.31, 0.34, 0.29), Color(0.83, 0.61, 0.45))
-    _make_sphere(Vector3(0, 1.98, 0.02), Vector3(0.34, 0.22, 0.32), Color(0.72, 0.88, 0.96) if frost_variant else Color(0.12, 0.075, 0.07))
-    _make_sphere(Vector3(-0.12, 1.82, -0.26), Vector3(0.045, 0.06, 0.025), Color(0.55, 0.95, 1.0) if frost_variant else Color(0.95, 0.12, 0.04))
+    _make_sphere(Vector3(0, 1.98, 0.02), Vector3(0.34, 0.22, 0.32), Color(0.72, 0.88, 0.96) if frost_variant else (Color(0.18, 0.045, 0.015) if fire_variant else Color(0.12, 0.075, 0.07)))
+    _make_sphere(Vector3(-0.12, 1.82, -0.26), Vector3(0.045, 0.06, 0.025), Color(0.55, 0.95, 1.0) if frost_variant else (Color(1.0, 0.48, 0.025) if fire_variant else Color(0.95, 0.12, 0.04)))
     _make_sphere(Vector3(0.12, 1.82, -0.26), Vector3(0.045, 0.06, 0.025), Color(0.55, 0.95, 1.0) if frost_variant else Color(0.95, 0.12, 0.04))
 
     left_arm = Node3D.new()
