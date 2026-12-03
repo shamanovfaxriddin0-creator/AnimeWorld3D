@@ -383,7 +383,7 @@ func sync_enemy_health(enemy_name: String, current_health: int, defeated: bool) 
 
 const MAX_REWARD_XP := 1000
 const MAX_REWARD_COINS := 1000
-const ALLOWED_REWARD_ITEMS := ["", "Small Potion", "Frost Crown", "Overlord Core", "Flame Core", "Sky Core"]
+const ALLOWED_REWARD_ITEMS := ["", "Small Potion", "Sea Scale", "Frost Crown", "Overlord Core", "Flame Core", "Sky Core"]
 
 func _sanitize_reward_item(item: String) -> String:
     return item if ALLOWED_REWARD_ITEMS.has(item) else ""
