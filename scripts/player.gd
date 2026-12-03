@@ -872,7 +872,7 @@ func _update_status_hud() -> void:
         nova_button.disabled = not overlord_nova_unlocked or nova_cooldown > 0.0 or energy < 40
         nova_button.text = "OVERLORD NOVA [R]  %.0fs" % nova_cooldown if nova_cooldown > 0.0 else "OVERLORD NOVA [R]"
     if is_instance_valid(frost_button):
-        frost_button.disabled = not frost_nova_unlocked or frost_nova_cooldown > 0.0 or energy < 45
+        frost_button.disabled = (not frost_nova_unlocked and int(inventory.get("Frost Crown", 0)) < 1) or (frost_nova_unlocked and (frost_nova_cooldown > 0.0 or energy < 45))
         frost_button.text = "GLACIER NOVA [T]  %.0fs" % frost_nova_cooldown if frost_nova_cooldown > 0.0 else ("GLACIER NOVA UNLOCKED [T]" if frost_nova_unlocked else "USE FROST CROWN: UNLOCK ICE")
     if is_instance_valid(buy_weapon_button):
         buy_weapon_button.disabled = heavy_blade_unlocked or coins < 100
