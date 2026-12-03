@@ -6,6 +6,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Two explorable regions: tropical Starter Island and snowy Frost Island, connected by glowing travel portals
 - Frost Island features a snow-covered plateau, ice-pine forest, crystal formations, a frozen shrine, four tougher Frost Raiders, and the 500-HP Frost Emperor boss
 - Frost Emperor uses a telegraphed 9m ice slam, stronger melee attacks, a proximity boss HUD, and rewards 500 XP, 300 coins, and a Frost Crown
+- Frost Crown unlocks Glacier Nova permanently: 95 damage in an 8m radius, 45 energy, and a 14-second cooldown; the ability is saved and has a dedicated touchscreen HUD button
 - Procedurally generated starter island, trees, lighting, and an Island Guide NPC
 - First persistent quest: speak to the Island Guide, defeat three Raiders, then return for 100 XP and 75 coins
 - Third-person player controller with camera-relative movement (WASD / arrow keys), orbit camera, and adjustable pitch
@@ -40,6 +41,7 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Left mouse / J: attack
 - E: elemental burst
 - R: Overlord Nova (after unlocking it with the Overlord Core)
+- T: Glacier Nova (after unlocking it with the Frost Crown)
 - Boss fight: approach the Island Overlord on the far side of the starter island or the Frost Emperor near the frozen shrine
 - Boss health bars appear when you approach the corresponding boss
 - I: open/close inventory
@@ -52,6 +54,7 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Android: drag in the upper-right screen area to orbit the camera
 - HUD buttons: purchase Heavy Blade for 100 coins and switch weapons
 - Android touchscreen: SWAP button switches between unlocked weapons
+- Android touchscreen: Glacier Nova button unlocks with the Frost Crown and then activates the ice ability
 - Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, Overlord Nova, hold-to-sprint, Dash, and TALK buttons; controls resize on orientation or viewport changes
 - Android camera: drag the upper-right play area to rotate the third-person camera; action buttons remain separate
 
