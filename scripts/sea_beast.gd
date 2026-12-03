@@ -38,6 +38,14 @@ func _process(delta: float) -> void:
             if is_instance_valid(player) and player.is_boating:
                 target = player
                 break
+        if not is_instance_valid(target) and multiplayer.is_server():
+            for peer_id in NetworkManager.remote_players.keys():
+                var remote_avatar: Node3D = NetworkManager.remote_players[peer_id] as Node3D
+                if is_instance_valid(remote_avatar) and bool(remote_avatar.get_meta("replicated_is_boating", false)):
+                    target = remote_avatar
+                    break
+    if is_instance_valid(target) and target.has_meta("replicated_is_boating") and not bool(target.get_meta("replicated_is_boating")):
+        target = null
     if not is_instance_valid(target) or not target.is_boating:
         target = null
         global_position = global_position.lerp(home_position, minf(1.0, delta * 0.6))
