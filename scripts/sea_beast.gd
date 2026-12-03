@@ -4,6 +4,7 @@ var max_health := 420
 var health := 420
 var attack_timer := 2.0
 var attack_clock := 0.0
+var network_sync_timer := 0.0
 var defeated := false
 var target: Variant
 var health_label: Label3D
@@ -16,8 +17,22 @@ func _ready() -> void:
     _build_beast()
 
 func _process(delta: float) -> void:
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+        pass
+    elif not multiplayer.is_server():
+        if has_meta("network_target_position"):
+            var target_position: Vector3 = get_meta("network_target_position")
+            global_position = global_position.lerp(target_position, minf(delta * 12.0, 1.0))
+        if has_meta("network_target_facing"):
+            rotation.y = lerp_angle(rotation.y, float(get_meta("network_target_facing")), minf(delta * 12.0, 1.0))
+        return
     if defeated:
         return
+    if multiplayer.is_server():
+        network_sync_timer -= delta
+        if network_sync_timer <= 0.0:
+            network_sync_timer = 0.1
+            NetworkManager.broadcast_sea_beast_motion(global_position, rotation.y)
     if not is_instance_valid(target):
         for player in get_tree().get_nodes_in_group("players"):
             if is_instance_valid(player) and player.is_boating:
@@ -53,6 +68,12 @@ func take_damage(amount: int) -> void:
 
 func get_network_health() -> int:
     return health
+
+func apply_network_motion(world_position: Vector3, facing: float) -> void:
+    if not world_position.is_finite() or not is_finite(facing):
+        return
+    set_meta("network_target_position", world_position)
+    set_meta("network_target_facing", facing)
 
 func apply_network_state(current_health: int, is_defeated: bool) -> void:
     health = clampi(current_health, 0, max_health)
