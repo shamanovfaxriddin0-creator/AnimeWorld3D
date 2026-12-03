@@ -13,6 +13,11 @@ var mobile_controls: CanvasLayer
 var health_bar: ProgressBar
 var energy_bar: ProgressBar
 var status_label: Label
+var left_arm_pivot: Node3D
+var right_arm_pivot: Node3D
+var left_leg_pivot: Node3D
+var right_leg_pivot: Node3D
+var animation_clock := 0.0
 
 func _ready() -> void:
     add_to_group("players")
@@ -24,6 +29,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
     attack_timer = maxf(0.0, attack_timer - delta)
     _update_status_hud()
+    _animate_character(delta)
     power_timer = maxf(0.0, power_timer - delta)
 
     var x_axis := Input.get_axis("ui_left", "ui_right")
@@ -66,24 +72,103 @@ func _jump() -> void:
         velocity.y = JUMP_SPEED
 
 func _build_body() -> void:
-    var visual := MeshInstance3D.new()
-    var capsule := CapsuleMesh.new()
-    capsule.radius = 0.5
-    capsule.height = 2.0
-    visual.mesh = capsule
-    visual.position.y = 1.0
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.16, 0.30, 0.78)
-    visual.material_override = material
-    add_child(visual)
+    var outfit := Color(0.10, 0.22, 0.62)
+    var trim := Color(0.92, 0.72, 0.24)
+    var skin := Color(0.91, 0.67, 0.49)
+    var hair := Color(0.10, 0.075, 0.16)
+
+    _make_capsule(self, 0.38, 0.92, Vector3(0, 1.05, 0), outfit)
+    _make_sphere(self, Vector3(0, 1.82, 0), Vector3(0.34, 0.38, 0.31), skin)
+    _make_sphere(self, Vector3(0, 2.02, 0.015), Vector3(0.36, 0.25, 0.34), hair)
+    _make_sphere(self, Vector3(-0.23, 2.12, -0.13), Vector3(0.17, 0.22, 0.16), hair)
+    _make_sphere(self, Vector3(0.02, 2.18, -0.18), Vector3(0.17, 0.23, 0.16), hair)
+    _make_sphere(self, Vector3(0.24, 2.10, -0.10), Vector3(0.16, 0.20, 0.15), hair)
+
+    var eye_color := Color(0.08, 0.12, 0.20)
+    _make_sphere(self, Vector3(-0.12, 1.86, -0.285), Vector3(0.045, 0.065, 0.025), eye_color)
+    _make_sphere(self, Vector3(0.12, 1.86, -0.285), Vector3(0.045, 0.065, 0.025), eye_color)
+    _make_sphere(self, Vector3(0, 1.58, -0.01), Vector3(0.43, 0.08, 0.37), trim)
+
+    left_arm_pivot = Node3D.new()
+    left_arm_pivot.position = Vector3(-0.43, 1.42, 0)
+    add_child(left_arm_pivot)
+    _make_capsule(left_arm_pivot, 0.13, 0.68, Vector3(0, -0.30, 0), outfit)
+    _make_sphere(left_arm_pivot, Vector3(0, -0.66, 0), Vector3(0.14, 0.14, 0.14), skin)
+
+    right_arm_pivot = Node3D.new()
+    right_arm_pivot.position = Vector3(0.43, 1.42, 0)
+    add_child(right_arm_pivot)
+    _make_capsule(right_arm_pivot, 0.13, 0.68, Vector3(0, -0.30, 0), outfit)
+    _make_sphere(right_arm_pivot, Vector3(0, -0.66, 0), Vector3(0.14, 0.14, 0.14), skin)
+
+    left_leg_pivot = Node3D.new()
+    left_leg_pivot.position = Vector3(-0.19, 0.72, 0)
+    add_child(left_leg_pivot)
+    _make_capsule(left_leg_pivot, 0.16, 0.72, Vector3(0, -0.32, 0), Color(0.12, 0.14, 0.23))
+    _make_sphere(left_leg_pivot, Vector3(0, -0.67, -0.07), Vector3(0.18, 0.12, 0.27), Color(0.08, 0.09, 0.13))
+
+    right_leg_pivot = Node3D.new()
+    right_leg_pivot.position = Vector3(0.19, 0.72, 0)
+    add_child(right_leg_pivot)
+    _make_capsule(right_leg_pivot, 0.16, 0.72, Vector3(0, -0.32, 0), Color(0.12, 0.14, 0.23))
+    _make_sphere(right_leg_pivot, Vector3(0, -0.67, -0.07), Vector3(0.18, 0.12, 0.27), Color(0.08, 0.09, 0.13))
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
-    shape.radius = 0.5
-    shape.height = 2.0
+    shape.radius = 0.42
+    shape.height = 2.15
     collision.shape = shape
-    collision.position.y = 1.0
+    collision.position.y = 1.05
     add_child(collision)
+
+func _make_capsule(parent: Node3D, radius: float, height: float, point: Vector3, color: Color) -> MeshInstance3D:
+    var visual := MeshInstance3D.new()
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    visual.mesh = mesh
+    visual.position = point
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.72
+    visual.material_override = material
+    parent.add_child(visual)
+    return visual
+
+func _make_sphere(parent: Node3D, point: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+    var visual := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = 0.5
+    mesh.height = 1.0
+    visual.mesh = mesh
+    visual.position = point
+    visual.scale = size * 2.0
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.68
+    visual.material_override = material
+    parent.add_child(visual)
+    return visual
+
+func _animate_character(delta: float) -> void:
+    animation_clock += delta
+    var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    var moving := horizontal_speed > 0.25 and is_on_floor()
+    var blend := clampf(horizontal_speed / MOVE_SPEED, 0.0, 1.0)
+    var swing := sin(animation_clock * 10.0) * 0.62 * blend
+    if is_instance_valid(left_arm_pivot):
+        left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, swing, delta * 12.0)
+    if is_instance_valid(right_arm_pivot):
+        right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, -swing, delta * 12.0)
+    if is_instance_valid(left_leg_pivot):
+        left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, -swing, delta * 12.0)
+    if is_instance_valid(right_leg_pivot):
+        right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, swing, delta * 12.0)
+    if not moving:
+        if is_instance_valid(left_arm_pivot):
+            left_arm_pivot.rotation.x = lerpf(left_arm_pivot.rotation.x, 0.0, delta * 8.0)
+        if is_instance_valid(right_arm_pivot):
+            right_arm_pivot.rotation.x = lerpf(right_arm_pivot.rotation.x, 0.0, delta * 8.0)
 
 func _build_camera() -> void:
     var pivot := Node3D.new()
