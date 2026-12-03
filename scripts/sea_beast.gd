@@ -5,7 +5,7 @@ var health := 420
 var attack_timer := 2.0
 var attack_clock := 0.0
 var defeated := false
-var target: CharacterBody3D
+var target: Variant
 var health_label: Label3D
 var body_root: Node3D
 var home_position := Vector3(58.0, -0.3, 20.0)
