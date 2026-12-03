@@ -24,6 +24,7 @@ var ability_unlock_request_timestamps: Dictionary = {}
 var server_ability_cooldowns: Dictionary = {}
 var server_session_energy: Dictionary = {}
 var server_dash_cooldowns: Dictionary = {}
+var server_energy_sync_timestamps: Dictionary = {}
 var server_heavy_blade_unlocked: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
 var peer_motion_samples: Dictionary = {}
@@ -82,12 +83,13 @@ func _process(delta: float) -> void:
         return
     var player_health := int(local_player.get("health"))
     var player_is_boating := bool(local_player.get("is_boating"))
+    var player_is_sprinting := bool(local_player.get("sprinting"))
     local_state_sequence += 1
     if multiplayer.is_server():
         _apply_remote_state(multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health, player_is_boating)
-        rpc("receive_player_state", multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health, player_is_boating, local_state_sequence)
+        rpc("receive_player_state", multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health, player_is_boating, player_is_sprinting, local_state_sequence)
     else:
-        rpc_id(1, "relay_player_state", local_player.global_position, local_player.rotation.y, player_health, player_is_boating, local_state_sequence)
+        rpc_id(1, "relay_player_state", local_player.global_position, local_player.rotation.y, player_health, player_is_boating, player_is_sprinting, local_state_sequence)
 
 func host_game(port: int = DEFAULT_PORT) -> Error:
     disconnect_game(false)
@@ -139,7 +141,7 @@ func disconnect_game(show_status: bool = true) -> void:
         status_changed.emit("Disconnected")
 
 @rpc("any_peer", "call_remote", "unreliable")
-func relay_player_state(position: Vector3, facing: float, player_health: int, player_is_boating: bool, sequence: int) -> void:
+func relay_player_state(position: Vector3, facing: float, player_health: int, player_is_boating: bool, player_is_sprinting: bool, sequence: int) -> void:
     if not multiplayer.is_server():
         return
     var sender_id := multiplayer.get_remote_sender_id()
@@ -150,15 +152,16 @@ func relay_player_state(position: Vector3, facing: float, player_health: int, pl
     peer_state_sequences[sender_id] = sequence
     var safe_facing := wrapf(facing, -PI, PI)
     var safe_health := _validate_remote_health(sender_id, player_health)
+    _update_remote_sprint_energy(sender_id, player_is_sprinting)
     _apply_remote_state(sender_id, position, safe_facing, safe_health, player_is_boating)
     if not player_is_boating:
         boat_motion_samples.erase(sender_id)
         if boat_driver_peer_id == sender_id:
             _release_boat_driver()
-    rpc("receive_player_state", sender_id, position, safe_facing, safe_health, player_is_boating, sequence)
+    rpc("receive_player_state", sender_id, position, safe_facing, safe_health, player_is_boating, player_is_sprinting, sequence)
 
 @rpc("authority", "call_remote", "unreliable")
-func receive_player_state(peer_id: int, position: Vector3, facing: float, player_health: int, player_is_boating: bool, sequence: int) -> void:
+func receive_player_state(peer_id: int, position: Vector3, facing: float, player_health: int, player_is_boating: bool, player_is_sprinting: bool, sequence: int) -> void:
     if peer_id == multiplayer.get_unique_id():
         return
     if sequence <= int(peer_state_sequences.get(peer_id, 0)):
@@ -752,15 +755,19 @@ func server_request_elemental_ability(ability_name: String) -> void:
     var attacker := remote_players.get(sender_id) as Node3D
     if not is_instance_valid(attacker):
         return
-    var energy_state: Dictionary = server_session_energy.get(sender_id, {"energy": 100.0, "updated_at": now_msec})
-    var elapsed := clampf(float(now_msec - int(energy_state.get("updated_at", now_msec))) / 1000.0, 0.0, 10.0)
-    var current_energy := minf(100.0, float(energy_state.get("energy", 100.0)) + elapsed * 16.0)
+    var current_energy := _advance_session_energy(sender_id, now_msec)
     if current_energy < float(energy_cost):
-        server_session_energy[sender_id] = {"energy": current_energy, "updated_at": now_msec}
+        var energy_state: Dictionary = server_session_energy[sender_id]
+        energy_state["energy"] = current_energy
+        energy_state["updated_at"] = now_msec
+        server_session_energy[sender_id] = energy_state
         rpc_id(sender_id, "receive_server_energy", int(floor(current_energy)))
         return
     current_energy -= float(energy_cost)
-    server_session_energy[sender_id] = {"energy": current_energy, "updated_at": now_msec}
+    var energy_state: Dictionary = server_session_energy[sender_id]
+    energy_state["energy"] = current_energy
+    energy_state["updated_at"] = now_msec
+    server_session_energy[sender_id] = energy_state
     server_ability_cooldowns[cooldown_key] = now_msec + int(cooldown * 1000.0)
     rpc_id(sender_id, "receive_server_energy", int(floor(current_energy)))
     for enemy in get_tree().get_nodes_in_group("enemies"):
@@ -769,6 +776,31 @@ func server_request_elemental_ability(ability_name: String) -> void:
         if enemy.global_position.distance_to(attacker.global_position) > radius:
             continue
         _server_apply_enemy_damage(sender_id, String(enemy.name), damage, radius, -1.0, attacker.global_position, attacker.rotation.y)
+
+func _advance_session_energy(peer_id: int, now_msec: int) -> float:
+    var state: Dictionary = server_session_energy.get(peer_id, {"energy": 100.0, "updated_at": now_msec, "sprinting": false})
+    var previous_time := int(state.get("updated_at", now_msec))
+    var elapsed := clampf(float(now_msec - previous_time) / 1000.0, 0.0, 1.0)
+    var rate := -7.0 if bool(state.get("sprinting", false)) else 16.0
+    var current_energy := clampf(float(state.get("energy", 100.0)) + elapsed * rate, 0.0, 100.0)
+    if current_energy <= 0.0:
+        state["sprinting"] = false
+    state["energy"] = current_energy
+    state["updated_at"] = now_msec
+    server_session_energy[peer_id] = state
+    return current_energy
+
+func _update_remote_sprint_energy(peer_id: int, is_sprinting: bool) -> void:
+    var now_msec := Time.get_ticks_msec()
+    var current_energy := _advance_session_energy(peer_id, now_msec)
+    var state: Dictionary = server_session_energy[peer_id]
+    var accepted_sprint := is_sprinting and current_energy > 0.0
+    state["sprinting"] = accepted_sprint
+    server_session_energy[peer_id] = state
+    var last_sync := int(server_energy_sync_timestamps.get(peer_id, 0))
+    if now_msec - last_sync >= 250:
+        server_energy_sync_timestamps[peer_id] = now_msec
+        rpc_id(peer_id, "receive_server_energy", int(floor(current_energy)))
 
 func request_server_dash() -> void:
     if multiplayer.multiplayer_peer is OfflineMultiplayerPeer or multiplayer.is_server():
@@ -788,15 +820,16 @@ func server_request_dash() -> void:
     var attacker := remote_players.get(sender_id) as Node3D
     if not is_instance_valid(attacker):
         return
-    var energy_state: Dictionary = server_session_energy.get(sender_id, {"energy": 100.0, "updated_at": now_msec})
-    var elapsed := clampf(float(now_msec - int(energy_state.get("updated_at", now_msec))) / 1000.0, 0.0, 10.0)
-    var current_energy := minf(100.0, float(energy_state.get("energy", 100.0)) + elapsed * 16.0)
+    var current_energy := _advance_session_energy(sender_id, now_msec)
     if current_energy < 18.0:
         server_session_energy[sender_id] = {"energy": current_energy, "updated_at": now_msec}
         rpc_id(sender_id, "receive_server_energy", int(floor(current_energy)))
         return
     current_energy -= 18.0
-    server_session_energy[sender_id] = {"energy": current_energy, "updated_at": now_msec}
+    var energy_state: Dictionary = server_session_energy[sender_id]
+    energy_state["energy"] = current_energy
+    energy_state["updated_at"] = now_msec
+    server_session_energy[sender_id] = energy_state
     server_dash_cooldowns[sender_id] = now_msec + 1000
     var dash_direction := -attacker.global_transform.basis.z
     dash_direction.y = 0.0
@@ -889,6 +922,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
     server_ability_cooldowns.erase(peer_id)
     server_session_energy.erase(peer_id)
     server_dash_cooldowns.erase(peer_id)
+    server_energy_sync_timestamps.erase(peer_id)
     server_heavy_blade_unlocked.erase(peer_id)
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
