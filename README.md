@@ -112,3 +112,6 @@ Remote multiplayer player HP is now tracked by the host: accepted damage subtrac
 
 
 Multiplayer reward delivery is bounded on the host and again at the receiving client: XP and coin grants are capped at 1,000 per award, and item rewards are restricted to the game's known reward-item allowlist. This hardens reward payloads, but player progression is not yet fully persisted and recalculated by a dedicated authoritative account service.
+
+
+The host also rejects remote movement updates while a peer is in the server-enforced 4-second defeated state, preventing a defeated avatar from continuing to move during its respawn lock.
