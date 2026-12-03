@@ -379,17 +379,29 @@ func sync_enemy_health(enemy_name: String, current_health: int, defeated: bool) 
             candidate.call("apply_network_state", current_health, defeated)
             return
 
+const MAX_REWARD_XP := 1000
+const MAX_REWARD_COINS := 1000
+const ALLOWED_REWARD_ITEMS := ["", "Small Potion", "Frost Crown", "Overlord Core", "Flame Core", "Sky Core"]
+
+func _sanitize_reward_item(item: String) -> String:
+    return item if ALLOWED_REWARD_ITEMS.has(item) else ""
+
 func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "") -> void:
     if not multiplayer.is_server():
         return
+    var safe_xp := clampi(xp, 0, MAX_REWARD_XP)
+    var safe_coins := clampi(coins, 0, MAX_REWARD_COINS)
+    var safe_item := _sanitize_reward_item(item)
+    if safe_xp == 0 and safe_coins == 0 and safe_item.is_empty():
+        return
     if peer_id == 1:
-        _grant_local_combat_reward(xp, coins, item)
+        _grant_local_combat_reward(safe_xp, safe_coins, safe_item)
     elif multiplayer.get_peers().has(peer_id):
-        rpc_id(peer_id, "receive_combat_reward", xp, coins, item)
+        rpc_id(peer_id, "receive_combat_reward", safe_xp, safe_coins, safe_item)
 
 @rpc("authority", "call_remote", "reliable")
 func receive_combat_reward(xp: int, coins: int, item: String) -> void:
-    _grant_local_combat_reward(xp, coins, item)
+    _grant_local_combat_reward(clampi(xp, 0, MAX_REWARD_XP), clampi(coins, 0, MAX_REWARD_COINS), _sanitize_reward_item(item))
 
 func record_boss_contribution(boss_name: String, peer_id: int, damage: int) -> void:
     if not multiplayer.is_server() or boss_name.is_empty() or peer_id <= 0 or damage <= 0:
