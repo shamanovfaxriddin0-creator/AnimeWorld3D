@@ -370,7 +370,8 @@ func _server_apply_enemy_damage(peer_id: int, enemy_name: String, amount: int, a
         record_boss_contribution(String(target.name), peer_id, mini(amount, health_before))
     target.take_damage(amount)
     if target.has_method("get_network_health"):
-        rpc("sync_enemy_health", enemy_name, int(target.call("get_network_health")), bool(target.get("is_dying")))
+        var target_defeated := bool(target.get("is_dying")) or bool(target.get("defeated"))
+        rpc("sync_enemy_health", enemy_name, int(target.call("get_network_health")), target_defeated)
     elif target.has_method("get_health"):
         rpc("sync_enemy_health", enemy_name, int(target.call("get_health")), bool(target.get("is_dying")))
 
