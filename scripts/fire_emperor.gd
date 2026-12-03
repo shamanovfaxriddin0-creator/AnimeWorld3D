@@ -81,6 +81,20 @@ func take_damage(amount: int) -> void:
     if health <= 0:
         _defeat()
 
+func get_network_health() -> int:
+    return health
+
+func apply_network_state(current_health: int, defeated: bool) -> void:
+    if is_dying:
+        return
+    health = clampi(current_health, 0, MAX_HEALTH)
+    if is_instance_valid(health_fill):
+        health_fill.value = health
+    if is_instance_valid(boss_status):
+        boss_status.text = "FIRE EMPEROR  |  %d / %d" % [health, MAX_HEALTH]
+    if defeated:
+        _defeat(false)
+
 func _begin_burst() -> void:
     burst_cooldown = 9.0
     burst_windup = 1.6
@@ -112,12 +126,18 @@ func _fire_burst() -> void:
     if is_instance_valid(player) and global_position.distance_to(player.global_position) <= 8.5:
         player.take_damage(38)
 
-func _defeat() -> void:
+func _defeat(grant_reward: bool = true) -> void:
+    if is_dying:
+        return
     is_dying = true
-    if is_instance_valid(player):
-        player.gain_xp(650)
-        player.add_coins(450)
-        player.add_item("Flame Core", 1)
+    if grant_reward:
+        if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+            if is_instance_valid(player):
+                player.gain_xp(650)
+                player.add_coins(450)
+                player.add_item("Flame Core", 1)
+        elif multiplayer.is_server():
+            NetworkManager.award_combat_reward(int(get_meta("last_hit_peer_id", 1)), 650, 450, "Flame Core")
     if is_instance_valid(hud_layer):
         hud_layer.queue_free()
     var tween := create_tween()
