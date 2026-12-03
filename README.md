@@ -43,7 +43,17 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 2. Import this repository as a project.
 3. Press F5 to run.
 
-## Multiplayer (LAN prototype)\n1. Start the game on the host device and press **HOST**.\n2. On another device on the same Wi-Fi network, enter the host device's local IPv4 address and press **JOIN**.\n3. Use **LEAVE** to disconnect. The default ENet port is UDP 24560.\n\nThis is an early networking layer: it synchronizes player presence and movement only. Combat, enemy state, loot, quests, save data, matchmaking, relay servers, internet NAT traversal, and server-authoritative anti-cheat are not synchronized yet. Playing across the public internet may require router port forwarding or a dedicated server.\n\n## Controls
+## Multiplayer (LAN prototype)
+
+1. Start the game on the host device and press **HOST**.
+2. On another device on the same Wi-Fi network, enter the host device's local IPv4 address and press **JOIN**.
+3. Use **LEAVE** to disconnect. The default ENet port is UDP 24560.
+
+Player presence and movement are synchronized. Standard Raider, Frost Raider, Ember Raider, and Cloud Raider attacks are sent to the host for range and facing checks. The host applies enemy HP changes and broadcasts the shared result. The player who lands the defeating hit receives that raider's XP, coins, quest progress, and any potion drop.
+
+Boss combat, boss AI, enemy AI targeting, boss rewards, PvP, matchmaking, relay servers, internet NAT traversal, and full server-authoritative anti-cheat are not synchronized yet. Playing across the public internet may require router port forwarding or a dedicated server.
+
+## Controls
 - WASD / arrow keys: move
 - Space: jump
 - Left mouse / J: attack
