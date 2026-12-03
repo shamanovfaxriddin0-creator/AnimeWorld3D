@@ -13,6 +13,10 @@ var boss_damage_contributions: Dictionary = {}
 var enemy_hit_timestamps: Dictionary = {}
 var peer_defeat_timestamps: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
+var peer_motion_samples: Dictionary = {}
+const MAX_WORLD_DISTANCE := 1000.0
+const MAX_NETWORK_SPEED := 22.0
+const MOTION_ALLOWANCE := 2.0
 var local_state_sequence := 0
 const NETWORK_RESPAWN_DELAY_MSEC := 4000
 var status_label: Label
@@ -99,6 +103,7 @@ func disconnect_game(show_status: bool = true) -> void:
     send_timer = 0.0
     local_state_sequence = 0
     peer_state_sequences.clear()
+    peer_motion_samples.clear()
     peer_defeat_timestamps.clear()
     if show_status:
         status_changed.emit("Disconnected")
@@ -110,10 +115,13 @@ func relay_player_state(position: Vector3, facing: float, player_health: int, se
     var sender_id := multiplayer.get_remote_sender_id()
     if sequence <= int(peer_state_sequences.get(sender_id, 0)):
         return
+    if not _validate_remote_motion(sender_id, position, facing):
+        return
     peer_state_sequences[sender_id] = sequence
+    var safe_facing := wrapf(facing, -PI, PI)
     var safe_health := _validate_remote_health(sender_id, player_health)
-    _apply_remote_state(sender_id, position, facing, safe_health)
-    rpc("receive_player_state", sender_id, position, facing, safe_health, sequence)
+    _apply_remote_state(sender_id, position, safe_facing, safe_health)
+    rpc("receive_player_state", sender_id, position, safe_facing, safe_health, sequence)
 
 @rpc("authority", "call_remote", "unreliable")
 func receive_player_state(peer_id: int, position: Vector3, facing: float, player_health: int, sequence: int) -> void:
@@ -123,6 +131,23 @@ func receive_player_state(peer_id: int, position: Vector3, facing: float, player
         return
     peer_state_sequences[peer_id] = sequence
     _apply_remote_state(peer_id, position, facing, player_health)
+
+func _validate_remote_motion(peer_id: int, position: Vector3, facing: float) -> bool:
+    if not position.is_finite() or not is_finite(facing):
+        return false
+    if position.length() > MAX_WORLD_DISTANCE:
+        return false
+    var now_msec := Time.get_ticks_msec()
+    if peer_motion_samples.has(peer_id):
+        var sample: Dictionary = peer_motion_samples[peer_id]
+        var previous_position: Vector3 = sample.get("position", position)
+        var previous_time := int(sample.get("time", now_msec))
+        var elapsed := clampf(float(now_msec - previous_time) / 1000.0, 0.0, 0.5)
+        var allowed_distance := MAX_NETWORK_SPEED * elapsed + MOTION_ALLOWANCE
+        if position.distance_to(previous_position) > allowed_distance:
+            return false
+    peer_motion_samples[peer_id] = {"position": position, "time": now_msec}
+    return true
 
 func _validate_remote_health(peer_id: int, reported_health: int) -> int:
     var safe_health := clampi(reported_health, 0, 20000)
@@ -351,6 +376,7 @@ func _on_peer_connected(peer_id: int) -> void:
 func _on_peer_disconnected(peer_id: int) -> void:
     peer_defeat_timestamps.erase(peer_id)
     peer_state_sequences.erase(peer_id)
+    peer_motion_samples.erase(peer_id)
     var peer_prefix := "%d:" % peer_id
     for hit_key in enemy_hit_timestamps.keys():
         if String(hit_key).begins_with(peer_prefix):
