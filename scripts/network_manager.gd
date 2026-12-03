@@ -530,6 +530,8 @@ func _sanitize_reward_item(item: String) -> String:
 func award_combat_reward(peer_id: int, xp: int, coins: int, item: String = "", counts_as_raider: bool = true) -> void:
     if not multiplayer.is_server():
         return
+    if peer_id != 1 and not multiplayer.get_peers().has(peer_id):
+        return
     var safe_xp := clampi(xp, 0, MAX_REWARD_XP)
     var safe_coins := clampi(coins, 0, MAX_REWARD_COINS)
     var safe_item := _sanitize_reward_item(item)
