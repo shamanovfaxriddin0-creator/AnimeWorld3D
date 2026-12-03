@@ -17,3 +17,15 @@ NetworkManager="*res://scripts/network_manager.gd"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.42, 0.68, 0.88, 1)
+
+[display/window/handheld]
+orientation=0
+
+[application]
+run/max_fps=60
+
+[physics]
+common/physics_ticks_per_second=60
+
+[rendering]
+textures/default_filters/use_nearest_mipmap_filter=false
