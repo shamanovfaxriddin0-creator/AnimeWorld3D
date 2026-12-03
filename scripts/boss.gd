@@ -64,20 +64,20 @@ func _physics_process(delta: float) -> void:
             velocity.z = 0.0
         else:
             var offset := player.global_position - global_position
-        offset.y = 0.0
-        var distance := offset.length()
-        if distance > MELEE_RANGE:
-            var direction := offset.normalized()
-            velocity.x = direction.x * MOVE_SPEED
-            velocity.z = direction.z * MOVE_SPEED
-            rotation.y = atan2(-direction.x, -direction.z)
-        else:
-            velocity.x = 0.0
-            velocity.z = 0.0
-            if attack_cooldown <= 0.0:
-                _melee_attack()
-        if slam_cooldown <= 0.0 and distance <= SLAM_RANGE and distance > MELEE_RANGE:
-            _begin_slam()
+            offset.y = 0.0
+            var distance := offset.length()
+            if distance > MELEE_RANGE:
+                var direction := offset.normalized()
+                velocity.x = direction.x * MOVE_SPEED
+                velocity.z = direction.z * MOVE_SPEED
+                rotation.y = atan2(-direction.x, -direction.z)
+            else:
+                velocity.x = 0.0
+                velocity.z = 0.0
+                if attack_cooldown <= 0.0:
+                    _melee_attack()
+            if slam_cooldown <= 0.0 and distance <= (9.0 if frost_variant else SLAM_RANGE) and distance > MELEE_RANGE:
+                _begin_slam()
     else:
         velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta)
         velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta)
