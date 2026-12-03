@@ -106,10 +106,17 @@ func _create_joystick() -> void:
     add_child(movement_joystick)
 
 func _on_move_vector_changed(value: Vector2) -> void:
-    Input.action_press(move_actions["left"], maxf(-value.x, 0.0))
-    Input.action_press(move_actions["right"], maxf(value.x, 0.0))
-    Input.action_press(move_actions["up"], maxf(-value.y, 0.0))
-    Input.action_press(move_actions["down"], maxf(value.y, 0.0))
+    _set_movement_action(move_actions["left"], maxf(-value.x, 0.0))
+    _set_movement_action(move_actions["right"], maxf(value.x, 0.0))
+    _set_movement_action(move_actions["up"], maxf(-value.y, 0.0))
+    _set_movement_action(move_actions["down"], maxf(value.y, 0.0))
+
+func _set_movement_action(action_name: String, strength: float) -> void:
+    var safe_strength := clampf(strength, 0.0, 1.0)
+    if safe_strength <= 0.01:
+        Input.action_release(action_name)
+    else:
+        Input.action_press(action_name, safe_strength)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
