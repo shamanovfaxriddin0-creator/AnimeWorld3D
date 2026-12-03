@@ -11,6 +11,7 @@ var remote_players: Dictionary = {}
 var boss_contributors: Dictionary = {}
 var boss_damage_contributions: Dictionary = {}
 var enemy_hit_timestamps: Dictionary = {}
+var player_damage_timestamps: Dictionary = {}
 var peer_defeat_timestamps: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
 var peer_motion_samples: Dictionary = {}
@@ -105,6 +106,7 @@ func disconnect_game(show_status: bool = true) -> void:
     peer_state_sequences.clear()
     peer_motion_samples.clear()
     peer_defeat_timestamps.clear()
+    player_damage_timestamps.clear()
     if show_status:
         status_changed.emit("Disconnected")
 
@@ -227,6 +229,62 @@ func _create_remote_avatar(peer_id: int) -> Node3D:
     get_tree().current_scene.add_child(avatar)
     return avatar
 
+
+func request_player_damage(player: Node3D, attacker: Node3D, amount: int, max_distance: float) -> void:
+    if not is_instance_valid(player) or not is_instance_valid(attacker) or amount <= 0:
+        return
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+        player.take_damage(amount)
+        return
+    if multiplayer.is_server():
+        _server_apply_player_damage(1, player, String(attacker.name), amount, max_distance)
+    else:
+        rpc_id(1, "server_request_player_damage", String(attacker.name), amount, max_distance)
+
+@rpc("any_peer", "call_remote", "reliable")
+func server_request_player_damage(attacker_name: String, amount: int, max_distance: float) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender_id := multiplayer.get_remote_sender_id()
+    if not remote_players.has(sender_id):
+        return
+    var avatar := remote_players[sender_id] as Node3D
+    if not is_instance_valid(avatar):
+        return
+    _server_apply_player_damage(sender_id, avatar, attacker_name, amount, max_distance)
+
+func _server_apply_player_damage(peer_id: int, player_target: Node3D, attacker_name: String, amount: int, max_distance: float) -> void:
+    if amount <= 0 or amount > 50 or max_distance <= 0.0 or max_distance > 12.0:
+        return
+    var source: Node3D
+    for group_name in ["enemies", "bosses"]:
+        for candidate in get_tree().get_nodes_in_group(group_name):
+            if is_instance_valid(candidate) and String(candidate.name) == attacker_name:
+                source = candidate as Node3D
+                break
+        if is_instance_valid(source):
+            break
+    if not is_instance_valid(source) or not is_instance_valid(player_target):
+        return
+    if source.global_position.distance_to(player_target.global_position) > max_distance:
+        return
+    var hit_key := "%d:%s" % [peer_id, attacker_name]
+    var now_msec := Time.get_ticks_msec()
+    var previous_hit := int(player_damage_timestamps.get(hit_key, 0))
+    if previous_hit > 0 and now_msec - previous_hit < 500:
+        return
+    player_damage_timestamps[hit_key] = now_msec
+    if peer_id == multiplayer.get_unique_id():
+        if player_target.has_method("take_damage"):
+            player_target.take_damage(amount)
+    elif multiplayer.get_peers().has(peer_id):
+        rpc_id(peer_id, "receive_player_damage", amount)
+
+@rpc("authority", "call_remote", "reliable")
+func receive_player_damage(amount: int) -> void:
+    var players := get_tree().get_nodes_in_group("players")
+    if not players.is_empty() and players[0].has_method("apply_server_damage"):
+        players[0].call("apply_server_damage", clampi(amount, 1, 50))
 
 func request_enemy_damage(enemy: Node3D, amount: int, attack_radius: float, front_dot: float) -> void:
     if not is_instance_valid(enemy) or amount <= 0:
@@ -377,6 +435,9 @@ func _on_peer_disconnected(peer_id: int) -> void:
     peer_defeat_timestamps.erase(peer_id)
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
+    for damage_key in player_damage_timestamps.keys():
+        if String(damage_key).begins_with("%d:" % peer_id):
+            player_damage_timestamps.erase(damage_key)
     var peer_prefix := "%d:" % peer_id
     for hit_key in enemy_hit_timestamps.keys():
         if String(hit_key).begins_with(peer_prefix):
