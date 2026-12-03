@@ -9,7 +9,7 @@ const SLAM_RANGE := 7.0
 var frost_variant := false
 
 var health := MAX_HEALTH
-var player: CharacterBody3D
+var player: Node3D
 var target_refresh_timer := 0.0
 var attack_cooldown := 2.0
 var slam_cooldown := 6.0
@@ -30,13 +30,15 @@ var boss_hud_layer: CanvasLayer
 
 
 func _refresh_target() -> void:
-    var nearest: CharacterBody3D
+    var nearest: Node3D
     var nearest_distance := INF
     for candidate in get_tree().get_nodes_in_group("players"):
-        var target := candidate as CharacterBody3D
+        var target := candidate as Node3D
         if not is_instance_valid(target):
             continue
-        if target.get("is_defeated") == true:
+        if target.has_meta("replicated_defeated") and bool(target.get_meta("replicated_defeated")):
+            continue
+        if target is CharacterBody3D and bool(target.get("is_defeated")):
             continue
         var distance := global_position.distance_squared_to(target.global_position)
         if distance < nearest_distance:
@@ -205,7 +207,7 @@ func _melee_attack() -> void:
     _play_melee_windup()
 
 func _execute_melee_attack() -> void:
-    if is_instance_valid(player) and player.has_method("take_damage"):
+    if is_instance_valid(player):
         var offset := player.global_position - global_position
         offset.y = 0.0
         if offset.length() <= 4.0:
@@ -248,7 +250,7 @@ func _execute_slam() -> void:
     if is_instance_valid(player):
         var offset := player.global_position - global_position
         offset.y = 0.0
-        if offset.length() <= (9.0 if frost_variant else 7.0) and player.has_method("take_damage"):
+        if offset.length() <= (9.0 if frost_variant else 7.0):
             NetworkManager.request_player_damage(player, self, 36 if frost_variant else 28, 9.5 if frost_variant else 7.5)
     var shockwave := MeshInstance3D.new()
     var mesh := TorusMesh.new()
