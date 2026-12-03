@@ -260,8 +260,12 @@ func complete_island_quest() -> void:
     if island_quest_stage != 1 or island_quest_progress < 3:
         return
     island_quest_stage = 2
-    gain_xp(100)
-    add_coins(75)
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer or multiplayer.is_server():
+        gain_xp(100)
+        add_coins(75)
+    else:
+        _apply_xp(100)
+        _apply_coins(75)
     _update_quest_ui()
     _save_game()
 
@@ -582,7 +586,7 @@ func _damage_enemies(amount: int, radius: float, front_dot: float) -> void:
                 NetworkManager.request_enemy_damage(enemy, amount, radius, front_dot)
 
 func gain_xp(amount: int) -> void:
-    if amount <= 0 or (not multiplayer.multiplayer_peer is OfflineMultiplayerPeer and not multiplayer.is_server()):
+    if amount <= 0 or (not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server()):
         return
     _apply_xp(amount)
 
