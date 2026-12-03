@@ -142,3 +142,7 @@ LAN clients now send a bounded steering direction rather than submitting boat po
 ### Multiplayer progression reward safeguards
 
 Combat XP, coins, and item drops for multiplayer now flow through the host-issued reliable reward RPC and a single bounded reward-application method. Client-side calls to the ordinary XP, coin, and item-award helpers are gated while connected, while offline play and host-side progression retain their normal behavior. The one-time island quest completion reward is preserved locally for clients. Important limitation: this is not yet a fully server-owned player profile—saved starting stats, quest completion, inventory consumption, and persistence remain client-side and require a later authenticated profile/quest protocol.
+
+### Save-data validation
+
+Loading a local save now bounds the player level and XP, derives maximum health/energy from level instead of trusting edited save values, caps stored coins, and accepts only the game's known inventory item names with numeric counts capped at 9,999. This hardens malformed or manually edited local save files; it is not cryptographic anti-cheat and does not replace server-owned persistent profiles.
