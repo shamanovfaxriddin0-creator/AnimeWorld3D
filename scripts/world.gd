@@ -8,6 +8,7 @@ const PORTAL_SCRIPT = preload("res://scripts/portal.gd")
 const BOAT_SCRIPT = preload("res://scripts/boat.gd")
 const SEA_BEAST_SCRIPT = preload("res://scripts/sea_beast.gd")
 const FIRE_EMPEROR_SCRIPT = preload("res://scripts/fire_emperor.gd")
+const SKY_DRAGON_SCRIPT = preload("res://scripts/sky_dragon.gd")
 
 func _ready() -> void:
     _make_lighting()
@@ -24,6 +25,9 @@ func _ready() -> void:
     _make_volcano_island()
     _make_fire_raiders()
     _make_fire_emperor()
+    _make_sky_island()
+    _make_sky_raiders()
+    _make_sky_dragon()
     _make_boat()
     _make_sea_beast()
     _make_hud()
@@ -467,11 +471,152 @@ func _make_fire_emperor() -> void:
     boss.position = Vector3(200.0, 0.0, 18.0)
     add_child(boss)
 
+func _make_sky_island() -> void:
+    var center := Vector3(300.0, 30.0, 0.0)
+    var island := StaticBody3D.new()
+    island.name = "SkyIsland"
+    island.position = center
+    add_child(island)
+
+    var cloud_stone := StandardMaterial3D.new()
+    cloud_stone.albedo_color = Color(0.58, 0.72, 0.82)
+    cloud_stone.roughness = 0.86
+    var bright_stone := StandardMaterial3D.new()
+    bright_stone.albedo_color = Color(0.76, 0.88, 0.94)
+    bright_stone.metallic = 0.12
+    bright_stone.roughness = 0.48
+    var glow := StandardMaterial3D.new()
+    glow.albedo_color = Color(0.18, 0.72, 0.95)
+    glow.emission_enabled = true
+    glow.emission = Color(0.08, 0.5, 0.95)
+
+    var terrain := MeshInstance3D.new()
+    var terrain_mesh := CylinderMesh.new()
+    terrain_mesh.top_radius = 34.0
+    terrain_mesh.bottom_radius = 39.0
+    terrain_mesh.height = 4.0
+    terrain.mesh = terrain_mesh
+    terrain.position.y = -2.0
+    terrain.material_override = cloud_stone
+    island.add_child(terrain)
+
+    var terrain_collision := CollisionShape3D.new()
+    var terrain_shape := CylinderShape3D.new()
+    terrain_shape.radius = 34.0
+    terrain_shape.height = 4.0
+    terrain_collision.shape = terrain_shape
+    terrain_collision.position.y = -2.0
+    island.add_child(terrain_collision)
+
+    for i in range(7):
+        var shard := MeshInstance3D.new()
+        var shard_mesh := PrismMesh.new()
+        shard_mesh.size = Vector3(5.0 + float(i % 3) * 1.8, 8.0 + float(i % 2) * 3.0, 5.0)
+        shard.mesh = shard_mesh
+        var angle := TAU * float(i) / 7.0
+        shard.position = Vector3(cos(angle) * 22.0, -7.0 - float(i % 3) * 1.4, sin(angle) * 22.0)
+        shard.rotation.z = 0.28 * cos(angle)
+        shard.rotation.x = 0.28 * sin(angle)
+        shard.material_override = bright_stone
+        island.add_child(shard)
+
+    for i in range(3):
+        var pillar := MeshInstance3D.new()
+        var pillar_mesh := CylinderMesh.new()
+        pillar_mesh.top_radius = 0.45
+        pillar_mesh.bottom_radius = 0.8
+        pillar_mesh.height = 5.0 + float(i % 2)
+        pillar.mesh = pillar_mesh
+        pillar.position = Vector3(-15.0 + i * 15.0, 2.5, -12.0)
+        pillar.material_override = bright_stone
+        island.add_child(pillar)
+        var cap := MeshInstance3D.new()
+        var cap_mesh := SphereMesh.new()
+        cap.mesh = cap_mesh
+        cap.scale = Vector3(1.0, 0.35, 1.0)
+        cap.position = pillar.position + Vector3(0, 2.8, 0)
+        cap.material_override = glow
+        island.add_child(cap)
+
+    for i in range(12):
+        var crystal := MeshInstance3D.new()
+        var crystal_mesh := PrismMesh.new()
+        crystal_mesh.size = Vector3(0.9, 2.4 + float(i % 3) * 0.7, 0.8)
+        crystal.mesh = crystal_mesh
+        var angle := TAU * float(i) / 12.0
+        var distance := 15.0 + float(i % 4) * 3.2
+        crystal.position = Vector3(cos(angle) * distance, crystal_mesh.size.y * 0.5, sin(angle) * distance)
+        crystal.rotation.y = angle
+        crystal.material_override = glow
+        island.add_child(crystal)
+
+    var shrine := MeshInstance3D.new()
+    var shrine_mesh := CylinderMesh.new()
+    shrine_mesh.top_radius = 3.0
+    shrine_mesh.bottom_radius = 3.5
+    shrine_mesh.height = 0.8
+    shrine.mesh = shrine_mesh
+    shrine.position = Vector3(0, 0.4, -16.0)
+    shrine.material_override = bright_stone
+    island.add_child(shrine)
+
+    var rune := MeshInstance3D.new()
+    var rune_mesh := TorusMesh.new()
+    rune_mesh.inner_radius = 1.8
+    rune_mesh.outer_radius = 2.15
+    rune.mesh = rune_mesh
+    rune.position = Vector3(0, 1.2, -16.0)
+    rune.material_override = glow
+    island.add_child(rune)
+
+    _make_sky_side_platform(island, Vector3(38.0, -3.0, 10.0), Vector3(17.0, 2.0, 16.0), cloud_stone)
+    _make_sky_side_platform(island, Vector3(-38.0, -5.0, -8.0), Vector3(16.0, 2.0, 15.0), cloud_stone)
+
+func _make_sky_side_platform(parent: StaticBody3D, point: Vector3, dimensions: Vector3, material: Material) -> void:
+    var platform := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    platform.mesh = mesh
+    platform.position = point
+    platform.material_override = material
+    parent.add_child(platform)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = dimensions
+    collision.shape = shape
+    collision.position = point
+    parent.add_child(collision)
+
+func _make_sky_raiders() -> void:
+    var spawn_points := [
+        Vector3(286.0, 31.2, 8.0),
+        Vector3(314.0, 31.2, 8.0),
+        Vector3(282.0, 31.2, -7.0),
+        Vector3(318.0, 31.2, -8.0),
+        Vector3(300.0, 31.2, 20.0)
+    ]
+    for i in range(spawn_points.size()):
+        var enemy := CharacterBody3D.new()
+        enemy.name = "CloudRaider_%d" % (i + 1)
+        enemy.set_script(ENEMY_SCRIPT)
+        enemy.wind_variant = true
+        enemy.position = spawn_points[i]
+        add_child(enemy)
+
+func _make_sky_dragon() -> void:
+    var boss := CharacterBody3D.new()
+    boss.name = "SkyDragon"
+    boss.set_script(SKY_DRAGON_SCRIPT)
+    boss.position = Vector3(300.0, 31.0, -16.0)
+    add_child(boss)
+
 func _make_travel_portals() -> void:
     _spawn_portal(Vector3(30.0, 0.0, 0.0), Vector3(74.0, 1.5, 0.0), "Frost Island")
     _spawn_portal(Vector3(70.0, 0.0, 0.0), Vector3(34.0, 1.5, 0.0), "Starter Island")
     _spawn_portal(Vector3(130.0, 0.0, 0.0), Vector3(174.0, 1.5, 0.0), "Volcano Island")
     _spawn_portal(Vector3(170.0, 0.0, 0.0), Vector3(126.0, 1.5, 0.0), "Frost Island")
+    _spawn_portal(Vector3(238.0, 0.0, 0.0), Vector3(294.0, 31.5, 0.0), "Sky Island")
+    _spawn_portal(Vector3(294.0, 30.0, 12.0), Vector3(236.0, 1.5, 0.0), "Volcano Island")
 
 func _spawn_portal(point: Vector3, destination: Vector3, destination_name: String) -> void:
     var portal := Area3D.new()
