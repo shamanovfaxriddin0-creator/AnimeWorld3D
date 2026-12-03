@@ -5,7 +5,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 ## Prototype
 - Procedurally generated starter island, trees, and lighting
 - Third-person player controller (WASD / arrow keys)
-- Jump, starter sword model, three-hit combo attacks, and an original elemental burst ability
+- Jump, two unlockable weapons, three-hit combo attacks, and an original elemental burst ability
 - Three starter-island raiders with chase AI, melee attacks, and health
 - Stylized raider models with overhead health bars, hit flashes, attack motion, and defeat animation
 - Procedural anime-inspired adventurer with hair, outfit, face details, and a basic run cycle
@@ -13,6 +13,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Character progression with XP, level-ups, and increasing maximum health/energy
 - Raider defeat rewards: 25 XP and 5 coins per enemy
 - Coin counter and inventory panel (press I), with usable Small Potions that restore 40 HP
+- Heavy Blade shop unlock (100 coins), weapon switching, and distinct damage/cooldown profiles
 - Raiders have a 35% chance to drop a Small Potion on defeat
 - ENet host/join networking foundation
 
@@ -29,6 +30,9 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Left mouse / J: attack
 - E: elemental burst
 - I: open/close inventory
+- K: switch between unlocked weapons
+- HUD buttons: purchase Heavy Blade for 100 coins and switch weapons
+- Android touchscreen: SWAP button switches between unlocked weapons
 - Android touchscreen: on-screen directional pad, attack, power, and jump buttons
 
 ## Multiplayer
