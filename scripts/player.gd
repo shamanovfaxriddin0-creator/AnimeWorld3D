@@ -508,7 +508,15 @@ func _refresh_weapon_visual() -> void:
         blade_material.emission = Color(0.12, 0.28, 0.48)
         guard_mesh.size = Vector3(0.34, 0.075, 0.10)
 
+func _can_spend_progression_locally() -> bool:
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer or multiplayer.is_server():
+        return true
+    print("Shop and item use are temporarily host-only in multiplayer until server-side inventory transactions are implemented.")
+    return false
+
 func _purchase_heavy_blade() -> void:
+    if not _can_spend_progression_locally():
+        return
     if heavy_blade_unlocked:
         return
     if coins < 100:
@@ -637,6 +645,8 @@ func apply_authoritative_combat_reward(reward_xp: int, reward_coins: int, reward
         on_raider_defeated()
 
 func use_small_potion() -> void:
+    if not _can_spend_progression_locally():
+        return
     var count := int(inventory.get("Small Potion", 0))
     if count <= 0 or health >= max_health:
         return
@@ -650,6 +660,8 @@ func use_small_potion() -> void:
     print("Small Potion used. HP: ", health)
 
 func _unlock_overlord_nova() -> void:
+    if not _can_spend_progression_locally():
+        return
     if overlord_nova_unlocked:
         return
     var cores := int(inventory.get("Overlord Core", 0))
@@ -682,6 +694,8 @@ func _frost_button_pressed() -> void:
         _unlock_frost_nova()
 
 func _unlock_frost_nova() -> void:
+    if not _can_spend_progression_locally():
+        return
     if frost_nova_unlocked:
         return
     var crowns := int(inventory.get("Frost Crown", 0))
@@ -697,6 +711,8 @@ func _unlock_frost_nova() -> void:
     print("Glacier Nova unlocked! Press T or use the HUD button.")
 
 func _unlock_sky_nova() -> void:
+    if not _can_spend_progression_locally():
+        return
     if sky_nova_unlocked or int(inventory.get("Sky Core", 0)) < 1:
         return
     inventory["Sky Core"] = int(inventory["Sky Core"]) - 1
@@ -738,6 +754,8 @@ func _spawn_sky_nova_effect() -> void:
     tween.tween_callback(nova.queue_free)
 
 func _unlock_fire_nova() -> void:
+    if not _can_spend_progression_locally():
+        return
     if fire_nova_unlocked or int(inventory.get("Flame Core", 0)) < 1:
         return
     inventory["Flame Core"] = int(inventory["Flame Core"]) - 1
