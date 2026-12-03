@@ -109,7 +109,9 @@ func _physics_process(delta: float) -> void:
     if Input.is_key_pressed(KEY_S): z_axis += 1.0
 
     var camera_basis := camera_pivot.global_transform.basis if is_instance_valid(camera_pivot) else global_transform.basis
-    var move_dir := (camera_basis.x * x_axis + camera_basis.z * z_axis).normalized()
+    var camera_right := Vector3(camera_basis.x.x, 0.0, camera_basis.x.z).normalized()
+    var camera_forward := Vector3(camera_basis.z.x, 0.0, camera_basis.z.z).normalized()
+    var move_dir := (camera_right * x_axis + camera_forward * z_axis).normalized()
     var current_speed := SPRINT_SPEED if sprinting and energy > 0 else MOVE_SPEED
     if dash_timer > 0.0:
         velocity.x = dash_direction.x * DASH_SPEED
@@ -174,7 +176,9 @@ func _dash() -> void:
     if Input.is_key_pressed(KEY_W): input_z -= 1.0
     if Input.is_key_pressed(KEY_S): input_z += 1.0
     var camera_basis := camera_pivot.global_transform.basis if is_instance_valid(camera_pivot) else global_transform.basis
-    var direction := (camera_basis.x * input_x + camera_basis.z * input_z).normalized()
+    var camera_right := Vector3(camera_basis.x.x, 0.0, camera_basis.x.z).normalized()
+    var camera_forward := Vector3(camera_basis.z.x, 0.0, camera_basis.z.z).normalized()
+    var direction := (camera_right * input_x + camera_forward * input_z).normalized()
     if direction.length() < 0.01:
         direction = -global_transform.basis.z
     dash_direction = direction.normalized()
