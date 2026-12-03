@@ -49,9 +49,9 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 2. On another device on the same Wi-Fi network, enter the host device's local IPv4 address and press **JOIN**.
 3. Use **LEAVE** to disconnect. The default ENet port is UDP 24560.
 
-Player presence and movement are synchronized. Standard Raider, Frost Raider, Ember Raider, and Cloud Raider attacks are sent to the host for range and facing checks. The host applies enemy HP changes and broadcasts the shared result. The player who lands the defeating hit receives that raider's XP, coins, quest progress, and any potion drop.
+Player presence and movement are synchronized. Standard Raider-family attacks are checked by the host, which applies enemy HP changes and broadcasts shared health/death. The player who lands the defeating hit receives that enemy's XP, coins, quest progress, and possible potion drop.
 
-Boss combat, boss AI, enemy AI targeting, boss rewards, PvP, matchmaking, relay servers, internet NAT traversal, and full server-authoritative anti-cheat are not synchronized yet. Playing across the public internet may require router port forwarding or a dedicated server.
+The Island Overlord, Frost Emperor, Fire Emperor, and Sky Dragon now use the same host-validated damage flow, shared boss HP/death state, and reward routing to the player who lands the final hit. Boss AI and incoming boss attacks are still simulated locally and are not yet fully authoritative or synchronized. PvP, matchmaking, relay servers, internet NAT traversal, and full anti-cheat remain future work. Playing across the public internet may require router port forwarding or a dedicated server.
 
 ## Controls
 - WASD / arrow keys: move
