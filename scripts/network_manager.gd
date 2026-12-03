@@ -7,6 +7,7 @@ const MAX_CLIENTS := 12
 const SEND_INTERVAL := 0.066
 
 var send_timer := 0.0
+var boat_sync_timer := 0.0
 var remote_players: Dictionary = {}
 var boss_contributors: Dictionary = {}
 var boss_damage_contributions: Dictionary = {}
@@ -38,6 +39,13 @@ func _ready() -> void:
     _build_network_panel()
 
 func _process(delta: float) -> void:
+    for boat_node in get_tree().get_nodes_in_group("boats"):
+        if is_instance_valid(boat_node) and boat_node.has_meta("network_target_position"):
+            var boat_target: Vector3 = boat_node.get_meta("network_target_position")
+            boat_node.global_position = boat_node.global_position.lerp(boat_target, minf(delta * 12.0, 1.0))
+            var boat_heading := float(boat_node.get_meta("network_target_heading", boat_node.rotation.y))
+            boat_node.rotation.y = lerp_angle(boat_node.rotation.y, boat_heading, minf(delta * 12.0, 1.0))
+            boat_node.set("speed", float(boat_node.get_meta("network_target_speed", 0.0)))
     for peer_id in remote_players.keys():
         var avatar: Node3D = remote_players[peer_id] as Node3D
         if not is_instance_valid(avatar):
@@ -50,6 +58,10 @@ func _process(delta: float) -> void:
             avatar.rotation.y = lerp_angle(avatar.rotation.y, target_facing, minf(delta * 14.0, 1.0))
     if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
         return
+    boat_sync_timer -= delta
+    if boat_sync_timer <= 0.0:
+        boat_sync_timer = 0.1
+        _sync_local_boat_state()
     send_timer -= delta
     if send_timer > 0.0:
         return
@@ -376,6 +388,61 @@ func _server_apply_enemy_damage(peer_id: int, enemy_name: String, amount: int, a
         rpc("sync_enemy_health", enemy_name, int(target.call("get_network_health")), target_defeated)
     elif target.has_method("get_health"):
         rpc("sync_enemy_health", enemy_name, int(target.call("get_health")), bool(target.get("is_dying")))
+
+func _sync_local_boat_state() -> void:
+    var players := get_tree().get_nodes_in_group("players")
+    if players.is_empty():
+        return
+    var player := players[0]
+    if not bool(player.get("is_boating")):
+        return
+    var boat: Node3D = player.get("active_boat") as Node3D
+    if not is_instance_valid(boat):
+        return
+    var boat_position := boat.global_position
+    var boat_heading := boat.rotation.y
+    var boat_speed := float(boat.get("speed"))
+    if multiplayer.is_server():
+        _apply_boat_network_state(boat_position, boat_heading, boat_speed)
+        rpc("receive_boat_state", boat_position, boat_heading, boat_speed)
+    else:
+        rpc_id(1, "server_request_boat_state", boat_position, boat_heading, boat_speed)
+
+@rpc("any_peer", "call_remote", "unreliable")
+func server_request_boat_state(boat_position: Vector3, boat_heading: float, boat_speed: float) -> void:
+    if not multiplayer.is_server() or not boat_position.is_finite() or not is_finite(boat_heading) or not is_finite(boat_speed):
+        return
+    var sender_id := multiplayer.get_remote_sender_id()
+    if not remote_players.has(sender_id):
+        return
+    var avatar: Node3D = remote_players[sender_id] as Node3D
+    if not is_instance_valid(avatar) or not bool(avatar.get_meta("replicated_is_boating", false)):
+        return
+    if boat_position.distance_to(avatar.global_position) > 4.0 or boat_position.length() > MAX_WORLD_DISTANCE:
+        return
+    if boat_speed < 0.0 or boat_speed > 11.5:
+        return
+    var safe_heading := wrapf(boat_heading, -PI, PI)
+    _apply_boat_network_state(boat_position, safe_heading, boat_speed)
+    rpc("receive_boat_state", boat_position, safe_heading, boat_speed)
+
+func _apply_boat_network_state(boat_position: Vector3, boat_heading: float, boat_speed: float) -> void:
+    for boat in get_tree().get_nodes_in_group("boats"):
+        if is_instance_valid(boat) and String(boat.name) == "StarterSailboat":
+            boat.set_meta("network_target_position", boat_position)
+            boat.set_meta("network_target_heading", boat_heading)
+            boat.set_meta("network_target_speed", clampf(boat_speed, 0.0, 11.0))
+            if multiplayer.is_server():
+                boat.global_position = boat_position
+                boat.rotation.y = boat_heading
+                boat.set("speed", clampf(boat_speed, 0.0, 11.0))
+            return
+
+@rpc("authority", "call_remote", "unreliable")
+func receive_boat_state(boat_position: Vector3, boat_heading: float, boat_speed: float) -> void:
+    if not boat_position.is_finite() or not is_finite(boat_heading) or not is_finite(boat_speed):
+        return
+    _apply_boat_network_state(boat_position, wrapf(boat_heading, -PI, PI), clampf(boat_speed, 0.0, 11.0))
 
 func broadcast_sea_beast_motion(world_position: Vector3, facing: float) -> void:
     if not multiplayer.is_server() or not world_position.is_finite() or not is_finite(facing):
