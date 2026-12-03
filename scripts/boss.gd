@@ -13,6 +13,7 @@ var player: CharacterBody3D
 var attack_cooldown := 2.0
 var slam_cooldown := 6.0
 var slam_windup := 0.0
+var melee_windup := 0.0
 var slam_duration := 1.25
 var home_position := Vector3.ZERO
 var is_dying := false
@@ -50,7 +51,13 @@ func _physics_process(delta: float) -> void:
     if is_instance_valid(boss_hud_layer) and is_instance_valid(player):
         boss_hud_layer.visible = global_position.distance_to(player.global_position) <= 24.0
 
-    if slam_windup > 0.0:
+    if melee_windup > 0.0:
+        melee_windup = maxf(0.0, melee_windup - delta)
+        velocity.x = 0.0
+        velocity.z = 0.0
+        if melee_windup <= 0.0:
+            _execute_melee_attack()
+    elif slam_windup > 0.0:
         slam_windup = maxf(0.0, slam_windup - delta)
         velocity.x = 0.0
         velocity.z = 0.0
@@ -177,9 +184,26 @@ func _update_boss_hud() -> void:
 
 func _melee_attack() -> void:
     attack_cooldown = 2.0
-    _play_attack_motion()
-    if is_instance_valid(player) and player.has_method("take_damage"):
+    melee_windup = 0.62 if frost_variant else 0.48
+    _play_melee_windup()
+
+func _execute_melee_attack() -> void:
+    if not is_instance_valid(player) or not player.has_method("take_damage"):
+        return
+    var offset := player.global_position - global_position
+    offset.y = 0.0
+    if offset.length() <= 4.0:
         NetworkManager.request_player_damage(player, self, 22 if frost_variant else 16, 4.0)
+    _play_attack_motion()
+
+func _play_melee_windup() -> void:
+    if not is_instance_valid(right_arm) or not is_instance_valid(left_arm):
+        return
+    attack_motion_active = true
+    var tween := create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(right_arm, "rotation:x", -1.05, 0.22)
+    tween.tween_property(left_arm, "rotation:x", 0.35, 0.22)
 
 func _begin_slam() -> void:
     slam_cooldown = 10.0 if frost_variant else 8.0
@@ -239,9 +263,9 @@ func _play_attack_motion() -> void:
 
 func _animate_boss() -> void:
     var swing := sin(animation_clock * 5.0) * 0.22 if Vector2(velocity.x, velocity.z).length() > 0.2 else 0.0
-    if is_instance_valid(left_arm):
+    if is_instance_valid(left_arm) and not attack_motion_active:
         left_arm.rotation.x = lerpf(left_arm.rotation.x, swing, 0.12)
-    if is_instance_valid(right_arm) and slam_windup <= 0.0 and not attack_motion_active:
+    if is_instance_valid(right_arm) and slam_windup <= 0.0 and melee_windup <= 0.0 and not attack_motion_active:
         right_arm.rotation.x = lerpf(right_arm.rotation.x, -swing, 0.12)
 
 func take_damage(amount: int) -> void:
