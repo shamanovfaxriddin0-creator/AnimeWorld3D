@@ -154,3 +154,7 @@ Until a server-owned inventory and currency transaction protocol is available, c
 ### Inventory grant validation
 
 The shared inventory grant method now accepts only the existing game-item allowlist, rejects non-positive or oversized grant amounts, and prevents stacks from exceeding 9,999. This protects local/offline inventory operations and the host reward-application path from accidental unknown-item or overflow grants. It does not make client inventory authoritative or provide persistent server accounts.
+
+### Host-authoritative Heavy Blade purchase
+
+In LAN multiplayer, remote clients now request Heavy Blade purchases through a reliable host RPC. The host maintains a per-session coin ledger from combat rewards, checks the 100-coin price and one-time unlock state, deducts the balance, and returns an authoritative purchase result. The client updates its local weapon unlock and displayed balance only after host approval. The session ledger starts at zero for each connection and is cleared on disconnect; locally saved pre-session coins are intentionally not trusted by this prototype's remote-shop flow. Other inventory transactions and persistent server profiles remain future work.
