@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
+const BOSS_SCRIPT = preload("res://scripts/boss.gd")
 
 func _ready() -> void:
     _make_lighting()
@@ -9,6 +10,7 @@ func _ready() -> void:
     _make_island()
     _make_player()
     _make_enemies()
+    _make_boss()
     _make_hud()
 
 func _make_lighting() -> void:
@@ -84,6 +86,7 @@ func _make_island() -> void:
     collision.position.y = -2.0
     island.add_child(collision)
 
+    _make_beach_ring()
     _make_stone_path()
     _make_trees()
     _make_rocks()
@@ -204,3 +207,10 @@ func _make_enemies() -> void:
         enemy.set_script(ENEMY_SCRIPT)
         enemy.position = spawn_points[i]
         add_child(enemy)
+
+func _make_boss() -> void:
+    var boss := CharacterBody3D.new()
+    boss.name = "IslandOverlord"
+    boss.set_script(BOSS_SCRIPT)
+    boss.position = Vector3(0, 2.0, -25)
+    add_child(boss)
