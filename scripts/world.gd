@@ -220,5 +220,5 @@ func _make_boss() -> void:
 func _make_npc() -> void:
     var guide := StaticBody3D.new()
     guide.set_script(NPC_SCRIPT)
-    guide.position = Vector3(-5.0, 0.0, 3.0)
+    guide.position = Vector3(-3.0, 0.0, 3.0)
     add_child(guide)
