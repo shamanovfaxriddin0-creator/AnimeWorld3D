@@ -516,6 +516,8 @@ func _load_game() -> void:
     max_health = clampi(int(data.get("max_health", 100)), 100, 20000)
     max_energy = clampi(int(data.get("max_energy", 100)), 100, 20000)
     health = clampi(int(data.get("health", max_health)), 0, max_health)
+    if health <= 0:
+        health = max_health
     energy = clampi(int(data.get("energy", max_energy)), 0, max_energy)
     coins = clampi(int(data.get("coins", 0)), 0, 2000000000)
     xp = clampi(int(data.get("xp", 0)), 0, _xp_to_next_level() - 1)
