@@ -67,7 +67,7 @@ func _build_boat() -> void:
     var sail_node := MeshInstance3D.new()
     sail_node.mesh = sail_mesh
     sail_node.position = Vector3(0, 2.45, -0.08)
-    sail_node.rotation.y = PI
+    sail_node.rotation = Vector3(deg_to_rad(90), PI, 0)
     sail_node.material_override = sail
     add_child(sail_node)
     _box(Vector3(0, 0.52, 1.1), Vector3(1.0, 0.65, 0.8), wood)
