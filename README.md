@@ -4,6 +4,8 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 
 ## Prototype
 - Two explorable regions: tropical Starter Island and snowy Frost Island, connected by glowing travel portals
+- A controllable wooden sailboat waits off Starter Island; approach and press F or mobile TALK to board, steer with the movement controls, and press F/TALK again to disembark
+- Ocean travel includes a roaming 420-HP Sea Beast that only hunts while the player is sailing; defeat it for 400 XP, 250 coins, and a Sea Scale
 - Frost Island features a snow-covered plateau, ice-pine forest, crystal formations, a frozen shrine, four tougher Frost Raiders, and the 500-HP Frost Emperor boss
 - Frost Emperor uses a telegraphed 9m ice slam, stronger melee attacks, a proximity boss HUD, and rewards 500 XP, 300 coins, and a Frost Crown
 - Frost Crown unlocks Glacier Nova permanently: 95 damage in an 8m radius, 45 energy, and a 14-second cooldown; the ability is saved and has a dedicated touchscreen HUD button
@@ -53,11 +55,14 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Hold right mouse button and move mouse: orbit camera
 - F: interact with nearby NPCs and quest givers
 - Walk into the glowing island portals to travel between Starter Island and Frost Island
+- Approach the sailboat off Starter Island and press F to board; use WASD/arrow keys or the mobile directional pad to steer
+- Press F again or mobile TALK to disembark; beware of the Sea Beast in open water
 - Android: drag in the upper-right screen area to orbit the camera
 - HUD buttons: purchase Heavy Blade for 100 coins and switch weapons
 - Android touchscreen: SWAP button switches between unlocked weapons
 - Android touchscreen: Glacier Nova button unlocks with the Frost Crown and then activates the ice ability
 - Android touchscreen: SUMMON ICE DRAGON calls the companion after Glacier Nova is unlocked
+- Android touchscreen: TALK boards or leaves the sailboat when close to it
 - Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, Overlord Nova, hold-to-sprint, Dash, and TALK buttons; controls resize on orientation or viewport changes
 - Android camera: drag the upper-right play area to rotate the third-person camera; action buttons remain separate
 
