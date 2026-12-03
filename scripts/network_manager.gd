@@ -136,7 +136,6 @@ func _validate_remote_health(peer_id: int, reported_health: int) -> int:
         if now_msec - defeated_at < NETWORK_RESPAWN_DELAY_MSEC:
             return 0
         peer_defeat_timestamps.erase(peer_id)
-    peer_state_sequences.erase(peer_id)
     return safe_health
 
 func _apply_remote_state(peer_id: int, position: Vector3, facing: float, player_health: int) -> void:
@@ -351,6 +350,7 @@ func _on_peer_connected(peer_id: int) -> void:
 
 func _on_peer_disconnected(peer_id: int) -> void:
     peer_defeat_timestamps.erase(peer_id)
+    peer_state_sequences.erase(peer_id)
     var peer_prefix := "%d:" % peer_id
     for hit_key in enemy_hit_timestamps.keys():
         if String(hit_key).begins_with(peer_prefix):
