@@ -299,12 +299,17 @@ func take_damage(amount: int) -> void:
         return
     health = maxi(0, health - amount)
     _update_boss_hud()
-    if is_instance_valid(body_material):
-        body_material.albedo_color = Color(0.95, 0.42, 0.24)
-        var flash := create_tween()
-        flash.tween_property(body_material, "albedo_color", Color(0.16, 0.48, 0.68) if frost_variant else Color(0.20, 0.10, 0.31), 0.18)
+    _play_hit_feedback()
     if health <= 0:
         _die()
+
+func _play_hit_feedback() -> void:
+    if not is_instance_valid(body_material):
+        return
+    body_material.albedo_color = Color(0.95, 0.42, 0.24)
+    var flash := create_tween()
+    var base_color := Color(0.16, 0.48, 0.68) if frost_variant else Color(0.20, 0.10, 0.31)
+    flash.tween_property(body_material, "albedo_color", base_color, 0.18)
 
 func get_network_health() -> int:
     return health
@@ -312,7 +317,10 @@ func get_network_health() -> int:
 func apply_network_state(current_health: int, defeated: bool) -> void:
     if is_dying:
         return
+    var previous_health := health
     health = clampi(current_health, 0, 500 if frost_variant else MAX_HEALTH)
+    if health < previous_health:
+        _play_hit_feedback()
     _update_boss_hud()
     if defeated:
         _die(false)
