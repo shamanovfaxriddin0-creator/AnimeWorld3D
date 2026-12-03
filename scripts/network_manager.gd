@@ -12,6 +12,8 @@ var boss_contributors: Dictionary = {}
 var boss_damage_contributions: Dictionary = {}
 var enemy_hit_timestamps: Dictionary = {}
 var peer_defeat_timestamps: Dictionary = {}
+var peer_state_sequences: Dictionary = {}
+var local_state_sequence := 0
 const NETWORK_RESPAWN_DELAY_MSEC := 4000
 var status_label: Label
 var address_input: LineEdit
@@ -52,11 +54,12 @@ func _process(delta: float) -> void:
     if not is_instance_valid(local_player):
         return
     var player_health := int(local_player.get("health"))
+    local_state_sequence += 1
     if multiplayer.is_server():
         _apply_remote_state(multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health)
-        rpc("receive_player_state", multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health)
+        rpc("receive_player_state", multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health, local_state_sequence)
     else:
-        rpc_id(1, "relay_player_state", local_player.global_position, local_player.rotation.y, player_health)
+        rpc_id(1, "relay_player_state", local_player.global_position, local_player.rotation.y, player_health, local_state_sequence)
 
 func host_game(port: int = DEFAULT_PORT) -> Error:
     disconnect_game(false)
@@ -94,22 +97,31 @@ func disconnect_game(show_status: bool = true) -> void:
             avatar.queue_free()
     remote_players.clear()
     send_timer = 0.0
+    local_state_sequence = 0
+    peer_state_sequences.clear()
+    peer_defeat_timestamps.clear()
     if show_status:
         status_changed.emit("Disconnected")
 
 @rpc("any_peer", "call_remote", "unreliable")
-func relay_player_state(position: Vector3, facing: float, player_health: int) -> void:
+func relay_player_state(position: Vector3, facing: float, player_health: int, sequence: int) -> void:
     if not multiplayer.is_server():
         return
     var sender_id := multiplayer.get_remote_sender_id()
+    if sequence <= int(peer_state_sequences.get(sender_id, 0)):
+        return
+    peer_state_sequences[sender_id] = sequence
     var safe_health := _validate_remote_health(sender_id, player_health)
     _apply_remote_state(sender_id, position, facing, safe_health)
-    rpc("receive_player_state", sender_id, position, facing, safe_health)
+    rpc("receive_player_state", sender_id, position, facing, safe_health, sequence)
 
 @rpc("authority", "call_remote", "unreliable")
-func receive_player_state(peer_id: int, position: Vector3, facing: float, player_health: int) -> void:
+func receive_player_state(peer_id: int, position: Vector3, facing: float, player_health: int, sequence: int) -> void:
     if peer_id == multiplayer.get_unique_id():
         return
+    if sequence <= int(peer_state_sequences.get(peer_id, 0)):
+        return
+    peer_state_sequences[peer_id] = sequence
     _apply_remote_state(peer_id, position, facing, player_health)
 
 func _validate_remote_health(peer_id: int, reported_health: int) -> int:
@@ -124,6 +136,7 @@ func _validate_remote_health(peer_id: int, reported_health: int) -> int:
         if now_msec - defeated_at < NETWORK_RESPAWN_DELAY_MSEC:
             return 0
         peer_defeat_timestamps.erase(peer_id)
+    peer_state_sequences.erase(peer_id)
     return safe_health
 
 func _apply_remote_state(peer_id: int, position: Vector3, facing: float, player_health: int) -> void:
