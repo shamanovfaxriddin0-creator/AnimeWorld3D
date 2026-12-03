@@ -4,27 +4,208 @@ signal status_changed(message: String)
 
 const DEFAULT_PORT := 24560
 const MAX_CLIENTS := 12
+const SEND_INTERVAL := 0.066
+
+var send_timer := 0.0
+var remote_players: Dictionary = {}
+var status_label: Label
+var address_input: LineEdit
+var host_button: Button
+var join_button: Button
+var disconnect_button: Button
+
+func _ready() -> void:
+    multiplayer.peer_connected.connect(_on_peer_connected)
+    multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+    multiplayer.connected_to_server.connect(_on_connected_to_server)
+    multiplayer.connection_failed.connect(_on_connection_failed)
+    multiplayer.server_disconnected.connect(_on_server_disconnected)
+    status_changed.connect(_update_status)
+    _build_network_panel()
+
+func _process(delta: float) -> void:
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+        return
+    send_timer -= delta
+    if send_timer > 0.0:
+        return
+    send_timer = SEND_INTERVAL
+    var players := get_tree().get_nodes_in_group("players")
+    if players.is_empty():
+        return
+    var local_player := players[0] as Node3D
+    if not is_instance_valid(local_player):
+        return
+    var player_health := int(local_player.get("health"))
+    if multiplayer.is_server():
+        _apply_remote_state(multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health)
+        rpc("receive_player_state", multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health)
+    else:
+        rpc_id(1, "relay_player_state", local_player.global_position, local_player.rotation.y, player_health)
 
 func host_game(port: int = DEFAULT_PORT) -> Error:
+    disconnect_game(false)
     var peer := ENetMultiplayerPeer.new()
     var result := peer.create_server(port, MAX_CLIENTS)
     if result != OK:
         status_changed.emit("Server error: %s" % error_string(result))
         return result
     multiplayer.multiplayer_peer = peer
-    status_changed.emit("Hosting on port %d" % port)
+    status_changed.emit("Hosting LAN game | Port %d | Share your local IP" % port)
     return OK
 
 func join_game(address: String, port: int = DEFAULT_PORT) -> Error:
+    var clean_address := address.strip_edges()
+    if clean_address.is_empty():
+        status_changed.emit("Enter the host IP address first.")
+        return ERR_INVALID_PARAMETER
+    disconnect_game(false)
     var peer := ENetMultiplayerPeer.new()
-    var result := peer.create_client(address, port)
+    var result := peer.create_client(clean_address, port)
     if result != OK:
         status_changed.emit("Connection error: %s" % error_string(result))
         return result
     multiplayer.multiplayer_peer = peer
-    status_changed.emit("Connecting to %s:%d" % [address, port])
+    status_changed.emit("Connecting to %s:%d ..." % [clean_address, port])
     return OK
 
-func disconnect_game() -> void:
+func disconnect_game(show_status: bool = true) -> void:
+    if multiplayer.multiplayer_peer != null:
+        multiplayer.multiplayer_peer.close()
     multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-    status_changed.emit("Disconnected")
+    for peer_id in remote_players.keys():
+        var avatar: Node = remote_players[peer_id]
+        if is_instance_valid(avatar):
+            avatar.queue_free()
+    remote_players.clear()
+    send_timer = 0.0
+    if show_status:
+        status_changed.emit("Disconnected")
+
+@rpc("any_peer", "call_remote", "unreliable")
+func relay_player_state(position: Vector3, facing: float, player_health: int) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender_id := multiplayer.get_remote_sender_id()
+    _apply_remote_state(sender_id, position, facing, player_health)
+    rpc("receive_player_state", sender_id, position, facing, player_health)
+
+@rpc("authority", "call_remote", "unreliable")
+func receive_player_state(peer_id: int, position: Vector3, facing: float, player_health: int) -> void:
+    if peer_id == multiplayer.get_unique_id():
+        return
+    _apply_remote_state(peer_id, position, facing, player_health)
+
+func _apply_remote_state(peer_id: int, position: Vector3, facing: float, player_health: int) -> void:
+    if peer_id == multiplayer.get_unique_id():
+        return
+    var avatar: Node3D
+    if remote_players.has(peer_id) and is_instance_valid(remote_players[peer_id]):
+        avatar = remote_players[peer_id] as Node3D
+    else:
+        avatar = _create_remote_avatar(peer_id)
+        remote_players[peer_id] = avatar
+    avatar.set_meta("target_position", position)
+    avatar.set_meta("target_facing", facing)
+    var name_tag := avatar.get_node_or_null("NameTag") as Label3D
+    if is_instance_valid(name_tag):
+        name_tag.text = "PLAYER %d  |  HP %d" % [peer_id, player_health]
+
+func _create_remote_avatar(peer_id: int) -> Node3D:
+    var avatar := Node3D.new()
+    avatar.name = "RemotePlayer_%d" % peer_id
+    var body := MeshInstance3D.new()
+    var capsule := CapsuleMesh.new()
+    capsule.radius = 0.48
+    capsule.height = 1.8
+    body.mesh = capsule
+    body.position.y = 0.95
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.18, 0.58, 0.92)
+    material.metallic = 0.12
+    material.roughness = 0.42
+    body.material_override = material
+    avatar.add_child(body)
+    var head := MeshInstance3D.new()
+    var head_mesh := SphereMesh.new()
+    head_mesh.radius = 0.34
+    head_mesh.height = 0.68
+    head.mesh = head_mesh
+    head.position.y = 2.02
+    head.material_override = material
+    avatar.add_child(head)
+    var name_tag := Label3D.new()
+    name_tag.name = "NameTag"
+    name_tag.text = "PLAYER %d" % peer_id
+    name_tag.position.y = 2.8
+    name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    name_tag.font_size = 36
+    name_tag.outline_size = 6
+    avatar.add_child(name_tag)
+    get_tree().current_scene.add_child(avatar)
+    return avatar
+
+func _on_peer_connected(peer_id: int) -> void:
+    status_changed.emit("Player %d joined | %d/%d slots" % [peer_id, remote_players.size() + 1, MAX_CLIENTS])
+
+func _on_peer_disconnected(peer_id: int) -> void:
+    if remote_players.has(peer_id):
+        var avatar: Node = remote_players[peer_id]
+        if is_instance_valid(avatar):
+            avatar.queue_free()
+        remote_players.erase(peer_id)
+    status_changed.emit("Player %d left the game" % peer_id)
+
+func _on_connected_to_server() -> void:
+    status_changed.emit("Connected to host | Multiplayer active")
+
+func _on_connection_failed() -> void:
+    disconnect_game(false)
+    status_changed.emit("Connection failed. Check host IP, port and network.")
+
+func _on_server_disconnected() -> void:
+    disconnect_game(false)
+    status_changed.emit("Host disconnected.")
+
+func _build_network_panel() -> void:
+    var layer := CanvasLayer.new()
+    layer.name = "MultiplayerPanel"
+    layer.layer = 20
+    add_child(layer)
+    var panel := PanelContainer.new()
+    panel.position = Vector2(14, 14)
+    panel.custom_minimum_size = Vector2(286, 0)
+    layer.add_child(panel)
+    var stack := VBoxContainer.new()
+    panel.add_child(stack)
+    var title := Label.new()
+    title.text = "ANIMEWORLD  |  MULTIPLAYER"
+    stack.add_child(title)
+    address_input = LineEdit.new()
+    address_input.placeholder_text = "Host IP (e.g. 192.168.1.10)"
+    address_input.text = "127.0.0.1"
+    stack.add_child(address_input)
+    var actions := HBoxContainer.new()
+    stack.add_child(actions)
+    host_button = Button.new()
+    host_button.text = "HOST"
+    host_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    host_button.pressed.connect(func(): host_game())
+    actions.add_child(host_button)
+    join_button = Button.new()
+    join_button.text = "JOIN"
+    join_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    join_button.pressed.connect(func(): join_game(address_input.text))
+    actions.add_child(join_button)
+    disconnect_button = Button.new()
+    disconnect_button.text = "LEAVE"
+    disconnect_button.pressed.connect(disconnect_game)
+    actions.add_child(disconnect_button)
+    status_label = Label.new()
+    status_label.text = "Offline | Host or join a LAN game"
+    status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    stack.add_child(status_label)
+
+func _update_status(message: String) -> void:
+    if is_instance_valid(status_label):
+        status_label.text = message
