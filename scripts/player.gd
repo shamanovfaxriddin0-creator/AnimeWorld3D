@@ -57,6 +57,9 @@ var right_leg_pivot: Node3D
 var animation_clock := 0.0
 var save_elapsed := 0.0
 var camera_pivot: Node3D
+var quest_label: Label
+var island_quest_stage := 0
+var island_quest_progress := 0
 const CAMERA_TOUCH_SENSITIVITY := 0.006
 const CAMERA_MOUSE_SENSITIVITY := 0.0035
 const CAMERA_MIN_PITCH := -0.95
@@ -135,6 +138,8 @@ func _physics_process(delta: float) -> void:
         _elemental_burst()
     if Input.is_key_just_pressed(KEY_I):
         _toggle_inventory()
+    if Input.is_key_just_pressed(KEY_F):
+        _interact_nearby()
     if Input.is_key_just_pressed(KEY_K):
         _switch_weapon()
     if Input.is_key_just_pressed(KEY_R):
@@ -158,6 +163,54 @@ func _build_mobile_controls() -> void:
     mobile_controls.dash_pressed.connect(_dash)
     mobile_controls.sprint_changed.connect(_set_sprinting)
     mobile_controls.camera_dragged.connect(_rotate_camera)
+    mobile_controls.interact_pressed.connect(_interact_nearby)
+
+func _interact_nearby() -> void:
+    var closest_npc: Node3D
+    var closest_distance := 5.0
+    for npc in get_tree().get_nodes_in_group("quest_npcs"):
+        if not is_instance_valid(npc):
+            continue
+        var distance := global_position.distance_to(npc.global_position)
+        if distance <= closest_distance:
+            closest_distance = distance
+            closest_npc = npc
+    if is_instance_valid(closest_npc) and closest_npc.has_method("interact"):
+        closest_npc.interact(self)
+
+func accept_island_quest() -> void:
+    if island_quest_stage != 0:
+        return
+    island_quest_stage = 1
+    island_quest_progress = 0
+    _update_quest_ui()
+    _save_game()
+
+func on_raider_defeated() -> void:
+    if island_quest_stage != 1 or island_quest_progress >= 3:
+        return
+    island_quest_progress += 1
+    _update_quest_ui()
+    _save_game()
+
+func complete_island_quest() -> void:
+    if island_quest_stage != 1 or island_quest_progress < 3:
+        return
+    island_quest_stage = 2
+    gain_xp(100)
+    add_coins(75)
+    _update_quest_ui()
+    _save_game()
+
+func _update_quest_ui() -> void:
+    if not is_instance_valid(quest_label):
+        return
+    if island_quest_stage == 0:
+        quest_label.text = "ISLAND QUEST\\nTalk to the Island Guide"
+    elif island_quest_stage == 1:
+        quest_label.text = "ISLAND QUEST\\nDefeat Raiders: %d/3" % island_quest_progress
+    else:
+        quest_label.text = "QUEST COMPLETE\\nIsland protected!  +100 XP  +75 Coins"
 
 func _jump() -> void:
     if is_on_floor():
@@ -580,7 +633,9 @@ func _save_game() -> void:
         "inventory": inventory,
         "heavy_blade_unlocked": heavy_blade_unlocked,
         "equipped_weapon": equipped_weapon,
-        "overlord_nova_unlocked": overlord_nova_unlocked
+        "overlord_nova_unlocked": overlord_nova_unlocked,
+        "island_quest_stage": island_quest_stage,
+        "island_quest_progress": island_quest_progress
     }
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
@@ -618,6 +673,8 @@ func _load_game() -> void:
     heavy_blade_unlocked = bool(data.get("heavy_blade_unlocked", false))
     equipped_weapon = 1 if heavy_blade_unlocked and int(data.get("equipped_weapon", 0)) == 1 else 0
     overlord_nova_unlocked = bool(data.get("overlord_nova_unlocked", false))
+    island_quest_stage = clampi(int(data.get("island_quest_stage", 0)), 0, 2)
+    island_quest_progress = clampi(int(data.get("island_quest_progress", 0)), 0, 3)
 
     var saved_inventory: Variant = data.get("inventory", {"Small Potion": 2})
     inventory.clear()
@@ -673,6 +730,19 @@ func _build_status_hud() -> void:
     xp_bar.value = xp
     xp_bar.show_percentage = false
     layer.add_child(xp_bar)
+
+    quest_label = Label.new()
+    quest_label.anchor_left = 1.0
+    quest_label.anchor_right = 1.0
+    quest_label.offset_left = -270
+    quest_label.offset_right = -18
+    quest_label.offset_top = 54
+    quest_label.offset_bottom = 122
+    quest_label.add_theme_font_size_override("font_size", 15)
+    quest_label.add_theme_color_override("font_color", Color(1.0, 0.91, 0.63))
+    quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    layer.add_child(quest_label)
+    _update_quest_ui()
 
     var inventory_button := Button.new()
     inventory_button.text = "INVENTORY [I]"
