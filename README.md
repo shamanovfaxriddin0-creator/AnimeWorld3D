@@ -183,3 +183,6 @@ The host now approves remote Dash requests before applying them. Each approved D
 ## Validation and release status
 
 A GitHub Actions workflow now imports the project and performs a short headless main-scene smoke test with Godot 4.4.1 on pushes and pull requests. See [Build and Test](docs/BUILD_AND_TEST.md) for local, multiplayer, and Android release gates. The workflow has been committed but must run in GitHub Actions before its result can be reported. No APK has been built or device-tested yet.
+
+
+Remote sprint drain is now advanced by the host from the sprint flag in each accepted sequenced player-state update. The host applies the same 7 energy/second sprint drain and 16 energy/second idle regeneration used by the local controller, caps session energy at 100, and sends rate-limited energy corrections to the client. Dash and elemental abilities debit this same energy ledger, so the costs and sprint drain no longer use separate competing calculations. This remains session-only energy and does not yet make movement physics authoritative.
