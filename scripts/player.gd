@@ -4,6 +4,8 @@ const MOVE_SPEED := 7.0
 const JUMP_SPEED := 6.0
 const GRAVITY := 18.0
 const MOBILE_CONTROLS = preload("res://scripts/mobile_controls.gd")
+const SAVE_PATH := "user://animeworld_save.json"
+const SAVE_VERSION := 1
 
 var attack_timer := 0.0
 var combo_window := 0.0
@@ -41,9 +43,11 @@ var right_arm_pivot: Node3D
 var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var animation_clock := 0.0
+var save_elapsed := 0.0
 
 func _ready() -> void:
     add_to_group("players")
+    _load_game()
     _build_body()
     _build_camera()
     _build_mobile_controls()
@@ -51,6 +55,10 @@ func _ready() -> void:
     _refresh_inventory_ui()
 
 func _physics_process(delta: float) -> void:
+    save_elapsed += delta
+    if save_elapsed >= 10.0:
+        save_elapsed = 0.0
+        _save_game()
     attack_timer = maxf(0.0, attack_timer - delta)
     _update_status_hud()
     _animate_character(delta)
@@ -293,6 +301,7 @@ func _purchase_heavy_blade() -> void:
     equipped_weapon = 1
     _refresh_weapon_visual()
     _update_status_hud()
+    _save_game()
     print("Heavy Blade unlocked and equipped!")
 
 func _switch_weapon() -> void:
@@ -302,6 +311,7 @@ func _switch_weapon() -> void:
     equipped_weapon = 1 - equipped_weapon
     _refresh_weapon_visual()
     _update_status_hud()
+    _save_game()
     print("Equipped: ", "Heavy Blade" if equipped_weapon == 1 else "Starter Sword")
 
 func _basic_attack() -> void:
@@ -373,6 +383,7 @@ func gain_xp(amount: int) -> void:
         print("LEVEL UP! Level ", level)
         required = _xp_to_next_level()
     _update_status_hud()
+    _save_game()
 
 func _xp_to_next_level() -> int:
     return 100 + (level - 1) * 50
@@ -382,6 +393,7 @@ func add_coins(amount: int) -> void:
         return
     coins += amount
     _update_status_hud()
+    _save_game()
 
 func use_small_potion() -> void:
     var count := int(inventory.get("Small Potion", 0))
@@ -393,6 +405,7 @@ func use_small_potion() -> void:
         inventory.erase("Small Potion")
     _refresh_inventory_ui()
     _update_status_hud()
+    _save_game()
     print("Small Potion used. HP: ", health)
 
 func _unlock_overlord_nova() -> void:
@@ -407,6 +420,7 @@ func _unlock_overlord_nova() -> void:
     overlord_nova_unlocked = true
     _refresh_inventory_ui()
     _update_status_hud()
+    _save_game()
     print("Overlord Nova unlocked! Press R or use the HUD button.")
 
 func _overlord_nova() -> void:
@@ -424,6 +438,7 @@ func add_item(item_name: String, amount: int = 1) -> void:
         return
     inventory[item_name] = int(inventory.get(item_name, 0)) + amount
     _refresh_inventory_ui()
+    _save_game()
 
 func _toggle_inventory() -> void:
     if is_instance_valid(inventory_panel):
@@ -450,8 +465,71 @@ func _refresh_inventory_ui() -> void:
 func take_damage(amount: int) -> void:
     health = maxi(0, health - amount)
     print("Player HP: ", health)
+    _save_game()
     if health == 0:
         print("You were defeated!")
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+        _save_game()
+
+func _save_game() -> void:
+    var data := {
+        "version": SAVE_VERSION,
+        "level": level,
+        "xp": xp,
+        "coins": coins,
+        "health": health,
+        "max_health": max_health,
+        "energy": energy,
+        "max_energy": max_energy,
+        "inventory": inventory,
+        "heavy_blade_unlocked": heavy_blade_unlocked,
+        "equipped_weapon": equipped_weapon,
+        "overlord_nova_unlocked": overlord_nova_unlocked
+    }
+    var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+    if file == null:
+        push_warning("Could not open save file for writing.")
+        return
+    file.store_string(JSON.stringify(data))
+    file.close()
+
+func _load_game() -> void:
+    if not FileAccess.file_exists(SAVE_PATH):
+        return
+    var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+    if file == null:
+        push_warning("Could not open save file.")
+        return
+    var parsed: Variant = JSON.parse_string(file.get_as_text())
+    file.close()
+    if typeof(parsed) != TYPE_DICTIONARY:
+        push_warning("Save file is invalid; starting a new game.")
+        return
+    var data: Dictionary = parsed
+    if int(data.get("version", 0)) != SAVE_VERSION:
+        push_warning("Save version is not supported; starting a new game.")
+        return
+
+    level = clampi(int(data.get("level", 1)), 1, 999)
+    max_health = clampi(int(data.get("max_health", 100)), 100, 20000)
+    max_energy = clampi(int(data.get("max_energy", 100)), 100, 20000)
+    health = clampi(int(data.get("health", max_health)), 0, max_health)
+    energy = clampi(int(data.get("energy", max_energy)), 0, max_energy)
+    coins = clampi(int(data.get("coins", 0)), 0, 2000000000)
+    xp = clampi(int(data.get("xp", 0)), 0, _xp_to_next_level() - 1)
+    heavy_blade_unlocked = bool(data.get("heavy_blade_unlocked", false))
+    equipped_weapon = 1 if heavy_blade_unlocked and int(data.get("equipped_weapon", 0)) == 1 else 0
+    overlord_nova_unlocked = bool(data.get("overlord_nova_unlocked", false))
+
+    var saved_inventory: Variant = data.get("inventory", {"Small Potion": 2})
+    inventory.clear()
+    if typeof(saved_inventory) == TYPE_DICTIONARY:
+        for item_name in saved_inventory.keys():
+            var amount := int(saved_inventory[item_name])
+            if amount > 0:
+                inventory[str(item_name)] = mini(amount, 9999)
 
 func _build_status_hud() -> void:
     var layer := CanvasLayer.new()
