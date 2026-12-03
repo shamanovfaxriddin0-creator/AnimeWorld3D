@@ -61,12 +61,13 @@ func _process(delta: float) -> void:
     if not is_instance_valid(local_player):
         return
     var player_health := int(local_player.get("health"))
+    var player_is_boating := bool(local_player.get("is_boating"))
     local_state_sequence += 1
     if multiplayer.is_server():
-        _apply_remote_state(multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health)
-        rpc("receive_player_state", multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health, local_state_sequence)
+        _apply_remote_state(multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health, player_is_boating)
+        rpc("receive_player_state", multiplayer.get_unique_id(), local_player.global_position, local_player.rotation.y, player_health, player_is_boating, local_state_sequence)
     else:
-        rpc_id(1, "relay_player_state", local_player.global_position, local_player.rotation.y, player_health, local_state_sequence)
+        rpc_id(1, "relay_player_state", local_player.global_position, local_player.rotation.y, player_health, player_is_boating, local_state_sequence)
 
 func host_game(port: int = DEFAULT_PORT) -> Error:
     disconnect_game(false)
@@ -115,7 +116,7 @@ func disconnect_game(show_status: bool = true) -> void:
         status_changed.emit("Disconnected")
 
 @rpc("any_peer", "call_remote", "unreliable")
-func relay_player_state(position: Vector3, facing: float, player_health: int, sequence: int) -> void:
+func relay_player_state(position: Vector3, facing: float, player_health: int, player_is_boating: bool, sequence: int) -> void:
     if not multiplayer.is_server():
         return
     var sender_id := multiplayer.get_remote_sender_id()
@@ -126,17 +127,17 @@ func relay_player_state(position: Vector3, facing: float, player_health: int, se
     peer_state_sequences[sender_id] = sequence
     var safe_facing := wrapf(facing, -PI, PI)
     var safe_health := _validate_remote_health(sender_id, player_health)
-    _apply_remote_state(sender_id, position, safe_facing, safe_health)
-    rpc("receive_player_state", sender_id, position, safe_facing, safe_health, sequence)
+    _apply_remote_state(sender_id, position, safe_facing, safe_health, player_is_boating)
+    rpc("receive_player_state", sender_id, position, safe_facing, safe_health, player_is_boating, sequence)
 
 @rpc("authority", "call_remote", "unreliable")
-func receive_player_state(peer_id: int, position: Vector3, facing: float, player_health: int, sequence: int) -> void:
+func receive_player_state(peer_id: int, position: Vector3, facing: float, player_health: int, player_is_boating: bool, sequence: int) -> void:
     if peer_id == multiplayer.get_unique_id():
         return
     if sequence <= int(peer_state_sequences.get(peer_id, 0)):
         return
     peer_state_sequences[peer_id] = sequence
-    _apply_remote_state(peer_id, position, facing, player_health)
+    _apply_remote_state(peer_id, position, facing, player_health, player_is_boating)
 
 func _validate_remote_motion(peer_id: int, position: Vector3, facing: float) -> bool:
     if peer_defeat_timestamps.has(peer_id):
@@ -182,7 +183,7 @@ func _validate_remote_health(peer_id: int, reported_health: int) -> int:
     server_player_health[peer_id] = authoritative_health
     return authoritative_health
 
-func _apply_remote_state(peer_id: int, position: Vector3, facing: float, player_health: int) -> void:
+func _apply_remote_state(peer_id: int, position: Vector3, facing: float, player_health: int, player_is_boating: bool = false) -> void:
     if peer_id == multiplayer.get_unique_id():
         return
     var avatar: Node3D
@@ -193,6 +194,7 @@ func _apply_remote_state(peer_id: int, position: Vector3, facing: float, player_
         remote_players[peer_id] = avatar
     avatar.set_meta("target_position", position)
     avatar.set_meta("target_facing", facing)
+    avatar.set_meta("replicated_is_boating", player_is_boating)
     _update_remote_avatar_health(avatar, peer_id, player_health)
 
 func _update_remote_avatar_health(avatar: Node3D, peer_id: int, player_health: int) -> void:
