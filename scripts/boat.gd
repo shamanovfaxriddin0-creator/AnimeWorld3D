@@ -1,6 +1,6 @@
 extends Node3D
 
-var rider: CharacterBody3D
+var rider: Variant
 var speed := 0.0
 var heading := 0.0
 var max_speed := 11.0
@@ -12,7 +12,7 @@ func _ready() -> void:
     add_to_group("boats")
     _build_boat()
 
-func interact(player: CharacterBody3D) -> void:
+func interact(player: Variant) -> void:
     if is_instance_valid(rider) and rider != player:
         return
     if is_instance_valid(rider) and rider == player:
