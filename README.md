@@ -86,7 +86,7 @@ The Island Overlord, Frost Emperor, Fire Emperor, and Sky Dragon use host-valida
 - Android camera: drag the upper-right play area to rotate the third-person camera; action buttons remain separate
 
 ## Multiplayer status
-The current LAN prototype synchronizes player presence and movement. Standard Raider-family enemy attacks are host-validated and their HP/death state is shared. Boss combat and PvP are future work.
+The current LAN prototype synchronizes player presence and movement. Standard Raider-family enemy attacks are host-validated and their HP/death state is shared. Boss damage and HP/death are host-validated and synchronized; connected players who land at least one valid hit receive the full boss reward. Boss AI and incoming boss attacks are not yet authoritative, and PvP remains future work.
 
 ## Android
 Install matching Godot export templates, Android SDK, and JDK, then configure an Android export preset. An APK has not been built yet; it must be compiled and tested after the prototype is validated.
