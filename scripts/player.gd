@@ -47,6 +47,10 @@ var nova_button: Button
 var overlord_nova_unlocked := false
 var nova_cooldown := 0.0
 var frost_nova_unlocked := false
+var fire_nova_unlocked := false
+var fire_nova_cooldown := 0.0
+var fire_button: Button
+var flame_core_button: Button
 var frost_nova_cooldown := 0.0
 var frost_button: Button
 var dragon_button: Button
@@ -110,6 +114,7 @@ func _physics_process(delta: float) -> void:
     power_timer = maxf(0.0, power_timer - delta)
     nova_cooldown = maxf(0.0, nova_cooldown - delta)
     frost_nova_cooldown = maxf(0.0, frost_nova_cooldown - delta)
+    fire_nova_cooldown = maxf(0.0, fire_nova_cooldown - delta)
     dragon_cooldown = maxf(0.0, dragon_cooldown - delta)
     combo_window = maxf(0.0, combo_window - delta)
     if combo_window <= 0.0:
@@ -161,6 +166,8 @@ func _physics_process(delta: float) -> void:
         _overlord_nova()
     if Input.is_key_just_pressed(KEY_T):
         _ice_nova()
+    if Input.is_key_just_pressed(KEY_Y):
+        _fire_nova()
     if Input.is_key_just_pressed(KEY_G):
         _summon_ice_dragon()
     sprinting = Input.is_key_pressed(KEY_SHIFT) or sprinting
@@ -637,6 +644,47 @@ func _unlock_frost_nova() -> void:
     _save_game()
     print("Glacier Nova unlocked! Press T or use the HUD button.")
 
+func _unlock_fire_nova() -> void:
+    if fire_nova_unlocked or int(inventory.get("Flame Core", 0)) < 1:
+        return
+    inventory["Flame Core"] = int(inventory["Flame Core"]) - 1
+    if int(inventory["Flame Core"]) <= 0:
+        inventory.erase("Flame Core")
+    fire_nova_unlocked = true
+    _refresh_inventory_ui()
+    _update_status_hud()
+    _save_game()
+    print("FIRE NOVA UNLOCKED!")
+
+func _fire_nova() -> void:
+    if not fire_nova_unlocked or fire_nova_cooldown > 0.0 or energy < 50:
+        return
+    energy -= 50
+    fire_nova_cooldown = 15.0
+    _spawn_fire_nova_effect()
+    _damage_enemies(115, 9.0, -1.0)
+    _update_status_hud()
+    _save_game()
+    print("FIRE NOVA! 115 fire damage in a 9m radius.")
+
+func _spawn_fire_nova_effect() -> void:
+    var nova := MeshInstance3D.new()
+    var sphere := SphereMesh.new()
+    sphere.radius = 1.0
+    sphere.height = 2.0
+    nova.mesh = sphere
+    nova.position = global_position + Vector3(0, 1.0, 0)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(1.0, 0.24, 0.025, 0.42)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.emission_enabled = true
+    material.emission = Color(1.0, 0.12, 0.0)
+    nova.material_override = material
+    get_tree().current_scene.add_child(nova)
+    var tween := nova.create_tween()
+    tween.tween_property(nova, "scale", Vector3(9.0, 9.0, 9.0), 0.5)
+    tween.tween_callback(nova.queue_free)
+
 func _ice_nova() -> void:
     if not frost_nova_unlocked or frost_nova_cooldown > 0.0 or energy < 45:
         return
@@ -704,6 +752,9 @@ func _refresh_inventory_ui() -> void:
     if is_instance_valid(nova_button):
         nova_button.disabled = not overlord_nova_unlocked or nova_cooldown > 0.0 or energy < 40
         nova_button.text = "OVERLORD NOVA [R]  %.0fs" % nova_cooldown if nova_cooldown > 0.0 else "OVERLORD NOVA [R]"
+    if is_instance_valid(flame_core_button):
+        flame_core_button.disabled = fire_nova_unlocked or int(inventory.get("Flame Core", 0)) < 1
+        flame_core_button.text = "FIRE NOVA UNLOCKED" if fire_nova_unlocked else "USE FLAME CORE: UNLOCK FIRE"
 
 func take_damage(amount: int) -> void:
     health = maxi(0, health - amount)
@@ -731,6 +782,7 @@ func _save_game() -> void:
         "equipped_weapon": equipped_weapon,
         "overlord_nova_unlocked": overlord_nova_unlocked,
         "frost_nova_unlocked": frost_nova_unlocked,
+        "fire_nova_unlocked": fire_nova_unlocked,
         "island_quest_stage": island_quest_stage,
         "island_quest_progress": island_quest_progress
     }
@@ -771,6 +823,7 @@ func _load_game() -> void:
     equipped_weapon = 1 if heavy_blade_unlocked and int(data.get("equipped_weapon", 0)) == 1 else 0
     overlord_nova_unlocked = bool(data.get("overlord_nova_unlocked", false))
     frost_nova_unlocked = bool(data.get("frost_nova_unlocked", false))
+    fire_nova_unlocked = bool(data.get("fire_nova_unlocked", false))
     island_quest_stage = clampi(int(data.get("island_quest_stage", 0)), 0, 2)
     island_quest_progress = clampi(int(data.get("island_quest_progress", 0)), 0, 3)
 
@@ -883,6 +936,10 @@ func _build_status_hud() -> void:
     core_button.text = "USE CORE: UNLOCK NOVA"
     core_button.pressed.connect(_unlock_overlord_nova)
     inventory_stack.add_child(core_button)
+    flame_core_button = Button.new()
+    flame_core_button.text = "USE FLAME CORE: UNLOCK FIRE"
+    flame_core_button.pressed.connect(_unlock_fire_nova)
+    inventory_stack.add_child(flame_core_button)
     frost_button = Button.new()
     frost_button.text = "USE FROST CROWN: UNLOCK ICE"
     frost_button.pressed.connect(_frost_button_pressed)
@@ -895,6 +952,12 @@ func _build_status_hud() -> void:
     dragon_button.custom_minimum_size = Vector2(220, 36)
     dragon_button.pressed.connect(_summon_ice_dragon)
     layer.add_child(dragon_button)
+    fire_button = Button.new()
+    fire_button.text = "FIRE NOVA [Y]"
+    fire_button.position = Vector2(270, 334)
+    fire_button.custom_minimum_size = Vector2(220, 36)
+    fire_button.pressed.connect(_fire_nova)
+    layer.add_child(fire_button)
 
 func _update_status_hud() -> void:
     if is_instance_valid(health_bar):
