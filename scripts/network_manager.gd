@@ -20,6 +20,7 @@ var server_session_coins: Dictionary = {}
 var server_session_potions: Dictionary = {}
 var server_session_items: Dictionary = {}
 var server_session_unlocks: Dictionary = {}
+var ability_unlock_request_timestamps: Dictionary = {}
 var server_heavy_blade_unlocked: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
 var peer_motion_samples: Dictionary = {}
@@ -647,6 +648,11 @@ func server_request_ability_unlock(ability_name: String, item_name: String) -> v
     var sender_id := multiplayer.get_remote_sender_id()
     if sender_id <= 1 or not multiplayer.get_peers().has(sender_id):
         return
+    var now_msec := Time.get_ticks_msec()
+    var previous_request := int(ability_unlock_request_timestamps.get(sender_id, 0))
+    if previous_request > 0 and now_msec - previous_request < 350:
+        return
+    ability_unlock_request_timestamps[sender_id] = now_msec
     var required_item := ""
     match ability_name:
         "overlord_nova_unlocked":
@@ -752,6 +758,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
     server_session_potions.erase(peer_id)
     server_session_items.erase(peer_id)
     server_session_unlocks.erase(peer_id)
+    ability_unlock_request_timestamps.erase(peer_id)
     server_heavy_blade_unlocked.erase(peer_id)
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
