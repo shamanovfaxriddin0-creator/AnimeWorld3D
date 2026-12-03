@@ -52,7 +52,7 @@ func _physics_process(delta: float) -> void:
         else:
             velocity = Vector3.ZERO
             if attack_cooldown <= 0.0:
-                player.take_damage(28)
+                NetworkManager.request_player_damage(player, self, 28, 4.5)
                 attack_cooldown = 1.7
         if wind_cooldown <= 0.0 and distance < 15.0 and distance > 4.0:
             _begin_wind_burst()
@@ -118,7 +118,7 @@ func _release_wind_burst() -> void:
     tween.tween_property(blast, "scale", Vector3(11.0, 3.0, 11.0), 0.5)
     tween.tween_callback(blast.queue_free)
     if is_instance_valid(player) and global_position.distance_to(player.global_position) <= 11.0:
-        player.take_damage(42)
+        NetworkManager.request_player_damage(player, self, 42, 11.5)
 
 func _defeat(grant_reward: bool = true) -> void:
     if is_dying:
