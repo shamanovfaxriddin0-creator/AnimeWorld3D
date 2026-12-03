@@ -9,6 +9,8 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Three starter-island raiders with chase AI, melee attacks, and health
 - Island Overlord boss with 300 HP, a boss health HUD, telegraphed ground slam, and heavy melee attacks
 - Boss rewards: 250 XP, 150 coins, and one Overlord Core
+- Defeating the boss unlocks the Overlord Core item; consume it from the inventory to unlock Overlord Nova (70 damage, 8m radius, 40 energy, 12s cooldown)
+- Boss slam warning ring expands to the actual 7m damage radius, with a persistent victory reward screen after defeat
 - Stylized raider models with overhead health bars, hit flashes, attack motion, and defeat animation
 - Procedural anime-inspired adventurer with hair, outfit, face details, and a basic run cycle
 - Player health, enemy damage, and area-of-effect elemental attacks
@@ -31,6 +33,7 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Space: jump
 - Left mouse / J: attack
 - E: elemental burst
+- R: Overlord Nova (after unlocking it with the Overlord Core)
 - Boss fight: approach the Island Overlord on the far side of the starter island
 - I: open/close inventory
 - K: switch between unlocked weapons
