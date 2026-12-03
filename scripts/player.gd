@@ -10,15 +10,20 @@ var power_timer := 0.0
 var energy := 100
 var health := 100
 var mobile_controls: CanvasLayer
+var health_bar: ProgressBar
+var energy_bar: ProgressBar
+var status_label: Label
 
 func _ready() -> void:
     add_to_group("players")
     _build_body()
     _build_camera()
     _build_mobile_controls()
+    _build_status_hud()
 
 func _physics_process(delta: float) -> void:
     attack_timer = maxf(0.0, attack_timer - delta)
+    _update_status_hud()
     power_timer = maxf(0.0, power_timer - delta)
 
     var x_axis := Input.get_axis("ui_left", "ui_right")
@@ -94,12 +99,14 @@ func _build_camera() -> void:
 func _basic_attack() -> void:
     if attack_timer > 0: return
     attack_timer = 0.6
+    _spawn_attack_effect()
     _damage_enemies(18, 3.0, 0.35)
 
 func _elemental_burst() -> void:
     if power_timer > 0 or energy < 20: return
     power_timer = 2.5
     energy -= 20
+    _spawn_burst_effect()
     _damage_enemies(32, 6.0, -1.0)
     print("Flame Burst! Energy: ", energy)
 
@@ -123,3 +130,86 @@ func take_damage(amount: int) -> void:
     print("Player HP: ", health)
     if health == 0:
         print("You were defeated!")
+
+func _build_status_hud() -> void:
+    var layer := CanvasLayer.new()
+    layer.name = "PlayerStatusHUD"
+    add_child(layer)
+
+    var panel := PanelContainer.new()
+    panel.position = Vector2(20, 54)
+    panel.custom_minimum_size = Vector2(220, 76)
+    layer.add_child(panel)
+
+    var stack := VBoxContainer.new()
+    stack.add_theme_constant_override("separation", 5)
+    panel.add_child(stack)
+
+    var title := Label.new()
+    title.text = "ADVENTURER"
+    title.add_theme_font_size_override("font_size", 14)
+    stack.add_child(title)
+
+    health_bar = ProgressBar.new()
+    health_bar.custom_minimum_size = Vector2(200, 16)
+    health_bar.max_value = 100
+    health_bar.value = health
+    health_bar.show_percentage = false
+    stack.add_child(health_bar)
+
+    energy_bar = ProgressBar.new()
+    energy_bar.custom_minimum_size = Vector2(200, 12)
+    energy_bar.max_value = 100
+    energy_bar.value = energy
+    energy_bar.show_percentage = false
+    stack.add_child(energy_bar)
+
+    status_label = Label.new()
+    status_label.text = "HP 100  |  ENERGY 100"
+    status_label.add_theme_font_size_override("font_size", 12)
+    layer.add_child(status_label)
+    status_label.position = Vector2(24, 138)
+
+func _update_status_hud() -> void:
+    if is_instance_valid(health_bar):
+        health_bar.value = health
+    if is_instance_valid(energy_bar):
+        energy_bar.value = energy
+    if is_instance_valid(status_label):
+        status_label.text = "HP %d  |  ENERGY %d" % [health, energy]
+
+func _spawn_attack_effect() -> void:
+    var slash := MeshInstance3D.new()
+    var ring := TorusMesh.new()
+    ring.inner_radius = 0.55
+    ring.outer_radius = 0.72
+    slash.mesh = ring
+    slash.rotation_degrees.x = 90
+    slash.position = global_position + Vector3(0, 1.0, 0) - global_transform.basis.z * 1.35
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.35, 0.82, 1.0)
+    material.emission_enabled = true
+    material.emission = Color(0.12, 0.55, 1.0)
+    slash.material_override = material
+    get_tree().current_scene.add_child(slash)
+    var tween := slash.create_tween()
+    tween.tween_property(slash, "scale", Vector3(1.8, 1.8, 1.8), 0.22)
+    tween.tween_callback(slash.queue_free)
+
+func _spawn_burst_effect() -> void:
+    var burst := MeshInstance3D.new()
+    var sphere := SphereMesh.new()
+    sphere.radius = 1.0
+    sphere.height = 2.0
+    burst.mesh = sphere
+    burst.position = global_position + Vector3(0, 1.0, 0)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(1.0, 0.28, 0.045, 0.42)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.emission_enabled = true
+    material.emission = Color(1.0, 0.16, 0.015)
+    burst.material_override = material
+    get_tree().current_scene.add_child(burst)
+    var tween := burst.create_tween()
+    tween.tween_property(burst, "scale", Vector3(6.0, 6.0, 6.0), 0.35)
+    tween.tween_callback(burst.queue_free)
