@@ -51,7 +51,7 @@ var frost_nova_cooldown := 0.0
 var frost_button: Button
 var dragon_button: Button
 var dragon_cooldown := 0.0
-var active_ice_dragon: Node3D
+var active_ice_dragon: Variant
 var xp_bar: ProgressBar
 var mobile_controls: CanvasLayer
 var health_bar: ProgressBar
