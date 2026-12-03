@@ -8,9 +8,11 @@ const MOBILE_CONTROLS = preload("res://scripts/mobile_controls.gd")
 var attack_timer := 0.0
 var power_timer := 0.0
 var energy := 100
+var health := 100
 var mobile_controls: CanvasLayer
 
 func _ready() -> void:
+    add_to_group("players")
     _build_body()
     _build_camera()
     _build_mobile_controls()
@@ -92,10 +94,32 @@ func _build_camera() -> void:
 func _basic_attack() -> void:
     if attack_timer > 0: return
     attack_timer = 0.6
-    print("Basic strike!")
+    _damage_enemies(18, 3.0, 0.35)
 
 func _elemental_burst() -> void:
     if power_timer > 0 or energy < 20: return
     power_timer = 2.5
     energy -= 20
+    _damage_enemies(32, 6.0, -1.0)
     print("Flame Burst! Energy: ", energy)
+
+func _damage_enemies(amount: int, radius: float, front_dot: float) -> void:
+    for enemy in get_tree().get_nodes_in_group("enemies"):
+        if not is_instance_valid(enemy):
+            continue
+        var offset: Vector3 = enemy.global_position - global_position
+        var distance := offset.length()
+        if distance > radius:
+            continue
+        if front_dot >= 0.0:
+            var forward := -global_transform.basis.z
+            if forward.dot(offset.normalized()) < front_dot:
+                continue
+        if enemy.has_method("take_damage"):
+            enemy.take_damage(amount)
+
+func take_damage(amount: int) -> void:
+    health = maxi(0, health - amount)
+    print("Player HP: ", health)
+    if health == 0:
+        print("You were defeated!")
