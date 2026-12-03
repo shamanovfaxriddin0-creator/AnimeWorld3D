@@ -4,28 +4,24 @@ config_version=5
 [application]
 config/name="AnimeWorld3D"
 run/main_scene="res://scenes/main.tscn"
+run/max_fps=60
 
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 
-[autoload]
-NetworkManager="*res://scripts/network_manager.gd"
-
-[rendering]
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
-environment/defaults/default_clear_color=Color(0.42, 0.68, 0.88, 1)
-
 [display/window/handheld]
 orientation=0
 
-[application]
-run/max_fps=60
+[autoload]
+NetworkManager="*res://scripts/network_manager.gd"
 
 [physics]
 common/physics_ticks_per_second=60
 
 [rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.42, 0.68, 0.88, 1)
 textures/default_filters/use_nearest_mipmap_filter=false
