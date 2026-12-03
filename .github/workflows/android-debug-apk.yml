@@ -69,9 +69,14 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Export debug APK
+        shell: bash
         run: |
           mkdir -p build
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey" GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android" godot --headless --path . --export-debug "Android" build/AnimeWorld3D-debug.apk
+          # Populate the preset at runtime so Godot's preset validator sees a complete debug keystore.
+          sed -i "s|^keystore/debug=.*|keystore/debug=\\"$HOME/.android/debug.keystore\\"|" export_presets.cfg
+          sed -i 's|^keystore/debug_user=.*|keystore/debug_user="androiddebugkey"|' export_presets.cfg
+          sed -i 's|^keystore/debug_password=.*|keystore/debug_password="android"|' export_presets.cfg
+          godot --headless --verbose --path . --export-debug "Android" build/AnimeWorld3D-debug.apk
           test -s build/AnimeWorld3D-debug.apk
 
       - name: Upload debug APK artifact
