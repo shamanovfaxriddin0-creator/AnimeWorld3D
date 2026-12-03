@@ -34,7 +34,7 @@ func _physics_process(delta: float) -> void:
 
     if not is_on_floor():
         velocity.y -= GRAVITY * delta
-    elif Input.is_key_pressed(KEY_SPACE) and Input.is_action_just_pressed("ui_accept"):
+    elif Input.is_action_just_pressed("ui_accept"):
         velocity.y = JUMP_SPEED
 
     if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_J):
