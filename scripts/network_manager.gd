@@ -751,17 +751,17 @@ func server_request_elemental_ability(ability_name: String) -> void:
     var attacker := remote_players.get(sender_id) as Node3D
     if not is_instance_valid(attacker):
         return
-    var energy_state: Dictionary = server_session_energy.get(sender_id, {"energy": 100, "updated_at": now_msec})
+    var energy_state: Dictionary = server_session_energy.get(sender_id, {"energy": 100.0, "updated_at": now_msec})
     var elapsed := clampf(float(now_msec - int(energy_state.get("updated_at", now_msec))) / 1000.0, 0.0, 10.0)
-    var current_energy := mini(100, int(energy_state.get("energy", 100)) + int(floor(elapsed * 16.0)))
-    if current_energy < energy_cost:
+    var current_energy := minf(100.0, float(energy_state.get("energy", 100.0)) + elapsed * 16.0)
+    if current_energy < float(energy_cost):
         server_session_energy[sender_id] = {"energy": current_energy, "updated_at": now_msec}
-        rpc_id(sender_id, "receive_server_energy", current_energy)
+        rpc_id(sender_id, "receive_server_energy", int(floor(current_energy)))
         return
-    current_energy -= energy_cost
+    current_energy -= float(energy_cost)
     server_session_energy[sender_id] = {"energy": current_energy, "updated_at": now_msec}
     server_ability_cooldowns[cooldown_key] = now_msec + int(cooldown * 1000.0)
-    rpc_id(sender_id, "receive_server_energy", current_energy)
+    rpc_id(sender_id, "receive_server_energy", int(floor(current_energy)))
     for enemy in get_tree().get_nodes_in_group("enemies"):
         if not is_instance_valid(enemy) or not enemy.has_method("take_damage"):
             continue
