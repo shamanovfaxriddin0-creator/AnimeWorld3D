@@ -115,3 +115,6 @@ Multiplayer reward delivery is bounded on the host and again at the receiving cl
 
 
 The host also rejects remote movement updates while a peer is in the server-enforced 4-second defeated state, preventing a defeated avatar from continuing to move during its respawn lock.
+
+
+The server-side reward item allowlist includes the Sea Beast's `Sea Scale` drop as well as the boss cores, Frost Crown, and Small Potion. The Sea Beast's current defeat/reward flow is still local to each game instance and is not yet a server-authoritative multiplayer encounter.
