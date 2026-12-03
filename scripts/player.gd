@@ -986,6 +986,12 @@ func _update_status_hud() -> void:
     if is_instance_valid(dragon_button):
         dragon_button.disabled = not frost_nova_unlocked or dragon_cooldown > 0.0 or is_instance_valid(active_ice_dragon)
         dragon_button.text = "ICE DRAGON [G]  %.0fs" % dragon_cooldown if dragon_cooldown > 0.0 else ("ICE DRAGON ACTIVE" if is_instance_valid(active_ice_dragon) else "SUMMON ICE DRAGON [G]")
+    if is_instance_valid(flame_core_button):
+        flame_core_button.disabled = fire_nova_unlocked or int(inventory.get("Flame Core", 0)) < 1
+        flame_core_button.text = "FIRE NOVA UNLOCKED" if fire_nova_unlocked else "USE FLAME CORE: UNLOCK FIRE"
+    if is_instance_valid(fire_button):
+        fire_button.disabled = not fire_nova_unlocked or fire_nova_cooldown > 0.0 or energy < 50
+        fire_button.text = "FIRE NOVA [Y]  %.0fs" % fire_nova_cooldown if fire_nova_cooldown > 0.0 else ("FIRE NOVA UNLOCKED [Y]" if fire_nova_unlocked else "FIRE NOVA LOCKED")
     if is_instance_valid(buy_weapon_button):
         buy_weapon_button.disabled = heavy_blade_unlocked or coins < 100
         buy_weapon_button.text = "HEAVY BLADE UNLOCKED" if heavy_blade_unlocked else "BUY HEAVY BLADE (100 COINS)"
