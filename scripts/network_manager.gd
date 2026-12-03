@@ -614,6 +614,8 @@ func _on_peer_disconnected(peer_id: int) -> void:
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
     boat_motion_samples.erase(peer_id)
+    if boat_driver_peer_id == peer_id:
+        _release_boat_driver()
     for damage_key in player_damage_timestamps.keys():
         if String(damage_key).begins_with("%d:" % peer_id):
             player_damage_timestamps.erase(damage_key)
