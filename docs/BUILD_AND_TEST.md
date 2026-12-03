@@ -40,3 +40,7 @@ A green CI run is a useful import/startup gate. It does not prove gameplay corre
 ## Current release status
 
 A Godot 4.4.1 import and headless main-scene smoke-test run succeeded in GitHub Actions for code commit `3ebf64bb9bcc51fbf355acab4236991956cf9a9d`. Later documentation-only commits may trigger new runs. No Android export preset, signing configuration, verified APK, or physical-device test report is claimed yet.
+
+## Android export preset
+
+The repository now includes an unsigned-secret-free Android preset named **Android** in `export_presets.cfg`. It targets landscape orientation, Android API 24+, API 34 target, and arm64-v8a, with APK as the export format. The preset intentionally contains no release keystore path, alias, or password. It is suitable as a project-side starting point for a debug APK only after the matching Godot 4.4.1 Android export templates and Android SDK/JDK are installed and configured. Never add signing credentials to Git.
