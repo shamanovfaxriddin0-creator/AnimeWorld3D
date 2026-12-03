@@ -13,6 +13,7 @@ const GRAVITY := 18.0
 const MOBILE_CONTROLS = preload("res://scripts/mobile_controls.gd")
 const ICE_DRAGON_SCRIPT = preload("res://scripts/ice_dragon.gd")
 const SAVE_PATH := "user://animeworld_save.json"
+const SAVE_BACKUP_PATH := "user://animeworld_save.backup.json"
 const SAVE_VERSION := 1
 const MAX_SAVED_COINS := 100000000
 const MAX_SAVED_LEVEL := 999
@@ -1049,6 +1050,17 @@ func _save_game() -> void:
         "island_quest_stage": island_quest_stage,
         "island_quest_progress": island_quest_progress
     }
+    if FileAccess.file_exists(SAVE_PATH):
+        var previous := FileAccess.open(SAVE_PATH, FileAccess.READ)
+        if previous != null:
+            var previous_text := previous.get_as_text()
+            previous.close()
+            var previous_data: Variant = JSON.parse_string(previous_text)
+            if typeof(previous_data) == TYPE_DICTIONARY and int(previous_data.get("version", 0)) == SAVE_VERSION:
+                var backup := FileAccess.open(SAVE_BACKUP_PATH, FileAccess.WRITE)
+                if backup != null:
+                    backup.store_string(previous_text)
+                    backup.close()
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
         push_warning("Could not open save file for writing.")
@@ -1056,21 +1068,28 @@ func _save_game() -> void:
     file.store_string(JSON.stringify(data))
     file.close()
 
-func _load_game() -> void:
-    if not FileAccess.file_exists(SAVE_PATH):
-        return
-    var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+func _read_save_dictionary(path: String) -> Dictionary:
+    if not FileAccess.file_exists(path):
+        return {}
+    var file := FileAccess.open(path, FileAccess.READ)
     if file == null:
-        push_warning("Could not open save file.")
-        return
+        return {}
     var parsed: Variant = JSON.parse_string(file.get_as_text())
     file.close()
     if typeof(parsed) != TYPE_DICTIONARY:
-        push_warning("Save file is invalid; starting a new game.")
-        return
+        return {}
     var data: Dictionary = parsed
     if int(data.get("version", 0)) != SAVE_VERSION:
-        push_warning("Save version is not supported; starting a new game.")
+        return {}
+    return data
+
+func _load_game() -> void:
+    var data := _read_save_dictionary(SAVE_PATH)
+    if data.is_empty():
+        data = _read_save_dictionary(SAVE_BACKUP_PATH)
+        if not data.is_empty():
+            push_warning("Primary save was invalid; restored the previous backup.")
+    if data.is_empty():
         return
 
     level = clampi(int(data.get("level", 1)), 1, MAX_SAVED_LEVEL)
