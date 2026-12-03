@@ -18,6 +18,7 @@ var server_player_health: Dictionary = {}
 var server_player_max_health: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
 var peer_motion_samples: Dictionary = {}
+var boat_motion_samples: Dictionary = {}
 const MAX_WORLD_DISTANCE := 1000.0
 const MAX_NETWORK_SPEED := 22.0
 const MOTION_ALLOWANCE := 2.0
@@ -120,6 +121,7 @@ func disconnect_game(show_status: bool = true) -> void:
     local_state_sequence = 0
     peer_state_sequences.clear()
     peer_motion_samples.clear()
+    boat_motion_samples.clear()
     peer_defeat_timestamps.clear()
     server_player_health.clear()
     server_player_max_health.clear()
@@ -140,6 +142,8 @@ func relay_player_state(position: Vector3, facing: float, player_health: int, pl
     var safe_facing := wrapf(facing, -PI, PI)
     var safe_health := _validate_remote_health(sender_id, player_health)
     _apply_remote_state(sender_id, position, safe_facing, safe_health, player_is_boating)
+    if not player_is_boating:
+        boat_motion_samples.erase(sender_id)
     rpc("receive_player_state", sender_id, position, safe_facing, safe_health, player_is_boating, sequence)
 
 @rpc("authority", "call_remote", "unreliable")
@@ -422,7 +426,26 @@ func server_request_boat_state(boat_position: Vector3, boat_heading: float, boat
         return
     if boat_speed < 0.0 or boat_speed > 11.5:
         return
+    var now_msec := Time.get_ticks_msec()
     var safe_heading := wrapf(boat_heading, -PI, PI)
+    if boat_motion_samples.has(sender_id):
+        var previous: Dictionary = boat_motion_samples[sender_id]
+        var elapsed := float(now_msec - int(previous.get("time", now_msec))) / 1000.0
+        if elapsed <= 0.0 or elapsed > 1.5:
+            boat_motion_samples.erase(sender_id)
+            return
+        var previous_position: Vector3 = previous.get("position", boat_position)
+        var max_travel := 11.5 * elapsed + 1.5
+        if previous_position.distance_to(boat_position) > max_travel:
+            return
+        var previous_heading := float(previous.get("heading", safe_heading))
+        if absf(angle_difference(previous_heading, safe_heading)) > 3.5 * elapsed + 0.45:
+            return
+    boat_motion_samples[sender_id] = {
+        "position": boat_position,
+        "heading": safe_heading,
+        "time": now_msec
+    }
     _apply_boat_network_state(boat_position, safe_heading, boat_speed)
     rpc("receive_boat_state", boat_position, safe_heading, boat_speed)
 
@@ -560,6 +583,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
     server_player_max_health.erase(peer_id)
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
+    boat_motion_samples.erase(peer_id)
     for damage_key in player_damage_timestamps.keys():
         if String(damage_key).begins_with("%d:" % peer_id):
             player_damage_timestamps.erase(damage_key)
