@@ -79,6 +79,8 @@ var right_leg_pivot: Node3D
 var animation_clock := 0.0
 var save_elapsed := 0.0
 var is_defeated := false
+var damage_overlay: ColorRect
+var damage_flash_tween: Tween
 var respawn_timer := 0.0
 const RESPAWN_DELAY := 4.0
 const STARTER_RESPAWN_POSITION := Vector3(0.0, 1.2, 0.0)
@@ -1001,9 +1003,27 @@ func apply_server_energy(current_energy: int) -> void:
     energy_fraction = 0.0
     _update_status_hud()
 
+func _show_damage_feedback() -> void:
+    if not is_instance_valid(damage_overlay):
+        var feedback_layer := CanvasLayer.new()
+        feedback_layer.layer = 20
+        add_child(feedback_layer)
+        damage_overlay = ColorRect.new()
+        damage_overlay.name = "DamageFeedback"
+        damage_overlay.color = Color(0.82, 0.025, 0.025, 0.0)
+        damage_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        damage_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        feedback_layer.add_child(damage_overlay)
+    if is_instance_valid(damage_flash_tween) and damage_flash_tween.is_running():
+        damage_flash_tween.kill()
+    damage_overlay.color = Color(0.82, 0.025, 0.025, 0.24)
+    damage_flash_tween = create_tween()
+    damage_flash_tween.tween_property(damage_overlay, "color", Color(0.82, 0.025, 0.025, 0.0), 0.38)
+
 func take_damage(amount: int) -> void:
     if amount <= 0 or is_defeated:
         return
+    _show_damage_feedback()
     health = maxi(0, health - amount)
     _update_status_hud()
     print("Player HP: ", health)
