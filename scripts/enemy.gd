@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
             velocity.z = 0.0
             if attack_cooldown <= 0.0 and player.has_method("take_damage"):
                 _play_attack_motion()
-                player.take_damage(8)
+                NetworkManager.request_player_damage(player, self, 8, 2.6)
                 attack_cooldown = 1.4
     else:
         velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta)
