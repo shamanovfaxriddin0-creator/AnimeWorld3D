@@ -293,6 +293,9 @@ func _set_sprinting(active: bool) -> void:
     sprinting = active
 
 func _dash() -> void:
+    if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server():
+        NetworkManager.request_server_dash()
+        return
     if dash_cooldown > 0.0 or energy < DASH_COST:
         return
     var input_x := Input.get_axis("ui_left", "ui_right")
@@ -314,6 +317,14 @@ func _dash() -> void:
     energy -= DASH_COST
     _update_status_hud()
     _save_game()
+
+func apply_server_dash(direction: Vector3, current_energy: int) -> void:
+    if direction.is_finite() and direction.length() > 0.01:
+        dash_direction = direction.normalized()
+        rotation.y = atan2(-dash_direction.x, -dash_direction.z)
+        dash_timer = DASH_DURATION
+        dash_cooldown = DASH_COOLDOWN
+    apply_server_energy(current_energy)
 
 func _build_body() -> void:
     var outfit := Color(0.10, 0.22, 0.62)
