@@ -10,6 +10,9 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Stylized raider models with overhead health bars, hit flashes, attack motion, and defeat animation
 - Procedural anime-inspired adventurer with hair, outfit, face details, and a basic run cycle
 - Player health, enemy damage, and area-of-effect elemental attacks
+- Character progression with XP, level-ups, and increasing maximum health/energy
+- Raider defeat rewards: 25 XP and 5 coins per enemy
+- Coin counter and a starter inventory panel (press I); inventory data can accept item rewards
 - ENet host/join networking foundation
 
 This is an original project inspired by the broad anime-adventure RPG genre. It does not use Blox Fruits branding, maps, models, artwork, or proprietary code.
@@ -24,6 +27,7 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - Space: jump
 - Left mouse / J: attack
 - E: elemental burst
+- I: open/close inventory
 - Android touchscreen: on-screen directional pad, attack, power, and jump buttons
 
 ## Multiplayer
