@@ -266,12 +266,17 @@ func _server_apply_player_damage(peer_id: int, player_target: Node3D, attacker_n
             break
     if not is_instance_valid(source) or not is_instance_valid(player_target):
         return
+    if bool(source.get("is_dying")):
+        return
+    var allowed_damage := 42 if source.is_in_group("bosses") else 8
+    if amount > allowed_damage:
+        return
     if source.global_position.distance_to(player_target.global_position) > max_distance:
         return
     var hit_key := "%d:%s" % [peer_id, attacker_name]
     var now_msec := Time.get_ticks_msec()
     var previous_hit := int(player_damage_timestamps.get(hit_key, 0))
-    if previous_hit > 0 and now_msec - previous_hit < 500:
+    if previous_hit > 0 and now_msec - previous_hit < 1000:
         return
     player_damage_timestamps[hit_key] = now_msec
     if peer_id == multiplayer.get_unique_id():
