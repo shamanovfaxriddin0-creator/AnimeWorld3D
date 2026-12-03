@@ -8,6 +8,7 @@ signal nova_pressed
 signal dash_pressed
 signal sprint_changed(active: bool)
 signal camera_dragged(delta: Vector2)
+signal interact_pressed
 
 var look_touch_index := -1
 
@@ -34,6 +35,7 @@ func _ready() -> void:
     _create_button("nova", "NOVA", false, func(): nova_pressed.emit())
     _create_button("dash", "DASH", false, func(): dash_pressed.emit())
     _create_button("sprint", "RUN", true, func(): sprint_changed.emit(true), func(): sprint_changed.emit(false))
+    _create_button("talk", "TALK", false, func(): interact_pressed.emit())
 
     get_viewport().size_changed.connect(_layout_controls)
     _layout_controls()
@@ -85,6 +87,7 @@ func _layout_controls() -> void:
     _place("up", Vector2(margin + unit + gap, -unit * 2.0 - gap - margin), Vector2(unit, unit), false)
     _place("down", Vector2(margin + unit + gap, -margin), Vector2(unit, unit), false)
     _place("sprint", Vector2(margin, -unit * 2.0 - gap - margin), Vector2(unit, unit), false)
+    _place("talk", Vector2(margin + unit * 2.0 + gap * 2.0, -margin), Vector2(unit, unit), false)
 
     _place("attack", Vector2(-unit - margin, -unit - margin), Vector2(unit, unit), true)
     _place("power", Vector2(-unit * 2.0 - gap - margin, -unit * 2.0 - gap - margin), Vector2(unit, unit), true)
