@@ -73,6 +73,10 @@ var left_leg_pivot: Node3D
 var right_leg_pivot: Node3D
 var animation_clock := 0.0
 var save_elapsed := 0.0
+var is_defeated := false
+var respawn_timer := 0.0
+const RESPAWN_DELAY := 4.0
+const STARTER_RESPAWN_POSITION := Vector3(0.0, 1.2, 0.0)
 var camera_pivot: Node3D
 var quest_label: Label
 var island_quest_stage := 0
@@ -92,6 +96,13 @@ func _ready() -> void:
     _refresh_inventory_ui()
 
 func _physics_process(delta: float) -> void:
+    if is_defeated:
+        respawn_timer = maxf(0.0, respawn_timer - delta)
+        velocity = Vector3.ZERO
+        _update_status_hud()
+        if respawn_timer <= 0.0:
+            _respawn_player()
+        return
     save_elapsed += delta
     if save_elapsed >= 10.0:
         save_elapsed = 0.0
@@ -811,11 +822,33 @@ func _refresh_inventory_ui() -> void:
         sky_core_button.text = "SKY NOVA UNLOCKED" if sky_nova_unlocked else "USE SKY CORE: UNLOCK SKY NOVA"
 
 func take_damage(amount: int) -> void:
+    if amount <= 0 or is_defeated:
+        return
     health = maxi(0, health - amount)
+    _update_status_hud()
     print("Player HP: ", health)
-    _save_game()
     if health == 0:
-        print("You were defeated!")
+        is_defeated = true
+        respawn_timer = RESPAWN_DELAY
+        velocity = Vector3.ZERO
+        sprinting = false
+        print("You were defeated! Respawning in %.0f seconds..." % RESPAWN_DELAY)
+    _save_game()
+
+func _respawn_player() -> void:
+    is_defeated = false
+    health = max_health
+    energy = max_energy
+    energy_fraction = 0.0
+    velocity = Vector3.ZERO
+    if is_boating and is_instance_valid(active_boat):
+        active_boat.interact(self)
+    is_boating = false
+    active_boat = null
+    global_position = STARTER_RESPAWN_POSITION
+    _update_status_hud()
+    _save_game()
+    print("You have respawned at Starter Island!")
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
