@@ -101,3 +101,8 @@ The host also rejects duplicate or out-of-order player-state packets using per-p
 ### Multiplayer movement validation
 
 The host rejects remote movement reports containing non-finite coordinates/rotation, positions outside a 1,000-unit world radius, or movement exceeding a time-scaled 22-unit/second envelope plus a 2-unit network allowance. Accepted rotations are normalized before broadcast. Per-peer movement samples are cleared on disconnect. This is a basic sanity check rather than full authoritative physics: it does not prove collision validity or prevent every carefully timed teleport/speed exploit.
+
+
+### Server-validated incoming player damage
+
+Enemy, Island Overlord/Frost Emperor, Fire Emperor, and Sky Dragon attacks now request player damage through `NetworkManager`. In LAN multiplayer, the host checks the requesting peer's replicated avatar, resolves the named enemy/boss on the host, verifies attacker-to-player distance, caps damage/range, and applies a per-peer/per-attacker 500 ms rate limit. The host applies damage locally or sends a reliable damage event to the target client. Offline play continues to call the normal local damage path. This is an initial server-validated damage pipeline; enemy AI simulation and player health persistence are not yet fully server-authoritative.
