@@ -5,6 +5,8 @@ signal power_pressed
 signal jump_pressed
 signal weapon_switch_pressed
 signal nova_pressed
+signal dash_pressed
+signal sprint_changed(active: bool)
 
 var buttons: Dictionary = {}
 var move_actions := {
@@ -27,6 +29,8 @@ func _ready() -> void:
     _create_button("jump", "JUMP", false, func(): jump_pressed.emit())
     _create_button("swap", "SWAP", false, func(): weapon_switch_pressed.emit())
     _create_button("nova", "NOVA", false, func(): nova_pressed.emit())
+    _create_button("dash", "DASH", false, func(): dash_pressed.emit())
+    _create_button("sprint", "RUN", true, func(): sprint_changed.emit(true), func(): sprint_changed.emit(false))
 
     get_viewport().size_changed.connect(_layout_controls)
     _layout_controls()
@@ -64,12 +68,14 @@ func _layout_controls() -> void:
     _place("right", Vector2(margin + unit * 2.0 + gap * 2.0, -unit - margin), Vector2(unit, unit), false)
     _place("up", Vector2(margin + unit + gap, -unit * 2.0 - gap - margin), Vector2(unit, unit), false)
     _place("down", Vector2(margin + unit + gap, -margin), Vector2(unit, unit), false)
+    _place("sprint", Vector2(margin, -unit * 2.0 - gap - margin), Vector2(unit, unit), false)
 
     _place("attack", Vector2(-unit - margin, -unit - margin), Vector2(unit, unit), true)
     _place("power", Vector2(-unit * 2.0 - gap - margin, -unit * 2.0 - gap - margin), Vector2(unit, unit), true)
     _place("jump", Vector2(-unit - margin, -unit * 2.0 - gap - margin), Vector2(unit, unit), true)
     _place("swap", Vector2(-unit * 2.0 - gap - margin, -unit - margin), Vector2(unit, unit), true)
-    _place("nova", Vector2(-unit * 1.5 - gap * 0.5 - margin, -margin), Vector2(unit, unit), true)
+    _place("nova", Vector2(-unit * 2.0 - gap - margin, -margin), Vector2(unit, unit), true)
+    _place("dash", Vector2(-unit - margin, -margin), Vector2(unit, unit), true)
 
 func _place(key: String, bottom_offset: Vector2, button_size: Vector2, right_anchored: bool) -> void:
     var button: Button = buttons[key]
