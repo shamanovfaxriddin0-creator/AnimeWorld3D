@@ -74,6 +74,20 @@ func take_damage(amount: int) -> void:
     if health <= 0:
         _defeat()
 
+func get_network_health() -> int:
+    return health
+
+func apply_network_state(current_health: int, defeated: bool) -> void:
+    if is_dying:
+        return
+    health = clampi(current_health, 0, MAX_HEALTH)
+    if is_instance_valid(health_fill):
+        health_fill.value = health
+    if is_instance_valid(boss_status):
+        boss_status.text = "SKY DRAGON  |  %d / %d" % [health, MAX_HEALTH]
+    if defeated:
+        _defeat(false)
+
 func _begin_wind_burst() -> void:
     wind_cooldown = 9.0
     wind_windup = 1.8
@@ -105,12 +119,18 @@ func _release_wind_burst() -> void:
     if is_instance_valid(player) and global_position.distance_to(player.global_position) <= 11.0:
         player.take_damage(42)
 
-func _defeat() -> void:
+func _defeat(grant_reward: bool = true) -> void:
+    if is_dying:
+        return
     is_dying = true
-    if is_instance_valid(player):
-        player.gain_xp(800)
-        player.add_coins(600)
-        player.add_item("Sky Core", 1)
+    if grant_reward:
+        if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+            if is_instance_valid(player):
+                player.gain_xp(800)
+                player.add_coins(600)
+                player.add_item("Sky Core", 1)
+        elif multiplayer.is_server():
+            NetworkManager.award_combat_reward(int(get_meta("last_hit_peer_id", 1)), 800, 600, "Sky Core")
     if is_instance_valid(hud_layer):
         hud_layer.queue_free()
     var tween := create_tween()
