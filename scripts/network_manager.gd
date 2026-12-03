@@ -245,7 +245,8 @@ func _update_remote_avatar_health(avatar: Node3D, peer_id: int, player_health: i
 func _create_remote_avatar(peer_id: int) -> Node3D:
     var avatar := Node3D.new()
     avatar.name = "RemotePlayer_%d" % peer_id
-    avatar.add_to_group("players")
+    if multiplayer.is_server():
+        avatar.add_to_group("players")
     var body := MeshInstance3D.new()
     body.name = "Body"
     var capsule := CapsuleMesh.new()
