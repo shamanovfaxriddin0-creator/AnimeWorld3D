@@ -4,49 +4,80 @@ signal attack_pressed
 signal power_pressed
 signal jump_pressed
 signal weapon_switch_pressed
+signal nova_pressed
+
+var buttons: Dictionary = {}
+var move_actions := {
+    "left": "ui_left",
+    "right": "ui_right",
+    "up": "ui_up",
+    "down": "ui_down"
+}
 
 func _ready() -> void:
     if not DisplayServer.is_touchscreen_available():
         return
-    _add_move_button("◀", Vector2(24, -104), "ui_left")
-    _add_move_button("▶", Vector2(160, -104), "ui_right")
-    _add_move_button("▲", Vector2(92, -176), "ui_up")
-    _add_move_button("▼", Vector2(92, -32), "ui_down")
-    _add_action_button("ATK", Vector2(-184, -104), attack_pressed.emit)
-    _add_action_button("POWER", Vector2(-112, -184), power_pressed.emit)
-    _add_action_button("JUMP", Vector2(-112, -32), jump_pressed.emit)
-    _add_action_button("SWAP", Vector2(-184, -32), weapon_switch_pressed.emit)
 
-func _add_move_button(caption: String, offset: Vector2, action: String) -> void:
-    var button := Button.new()
-    button.text = caption
-    button.custom_minimum_size = Vector2(64, 64)
-    button.anchor_left = 0.0
-    button.anchor_top = 1.0
-    button.anchor_right = 0.0
-    button.anchor_bottom = 1.0
-    button.offset_left = offset.x
-    button.offset_top = offset.y
-    button.offset_right = offset.x + 64
-    button.offset_bottom = offset.y + 64
-    button.modulate = Color(1, 1, 1, 0.78)
-    add_child(button)
-    button.button_down.connect(func(): Input.action_press(action))
-    button.button_up.connect(func(): Input.action_release(action))
-    button.tree_exiting.connect(func(): Input.action_release(action))
+    _create_button("left", "◀", true, func(): Input.action_press(move_actions["left"]), func(): Input.action_release(move_actions["left"]))
+    _create_button("right", "▶", true, func(): Input.action_press(move_actions["right"]), func(): Input.action_release(move_actions["right"]))
+    _create_button("up", "▲", true, func(): Input.action_press(move_actions["up"]), func(): Input.action_release(move_actions["up"]))
+    _create_button("down", "▼", true, func(): Input.action_press(move_actions["down"]), func(): Input.action_release(move_actions["down"]))
+    _create_button("attack", "ATK", false, func(): attack_pressed.emit())
+    _create_button("power", "POWER", false, func(): power_pressed.emit())
+    _create_button("jump", "JUMP", false, func(): jump_pressed.emit())
+    _create_button("swap", "SWAP", false, func(): weapon_switch_pressed.emit())
+    _create_button("nova", "NOVA", false, func(): nova_pressed.emit())
 
-func _add_action_button(caption: String, offset: Vector2, callback: Callable) -> void:
+    get_viewport().size_changed.connect(_layout_controls)
+    _layout_controls()
+
+func _create_button(key: String, caption: String, is_movement: bool, down_callback: Callable, up_callback: Callable = Callable()) -> void:
     var button := Button.new()
+    button.name = "Touch_" + key
     button.text = caption
-    button.custom_minimum_size = Vector2(76, 64)
-    button.anchor_left = 1.0
-    button.anchor_top = 1.0
-    button.anchor_right = 1.0
-    button.anchor_bottom = 1.0
-    button.offset_left = offset.x
-    button.offset_top = offset.y
-    button.offset_right = offset.x + 76
-    button.offset_bottom = offset.y + 64
-    button.modulate = Color(1, 1, 1, 0.84)
+    button.focus_mode = Control.FOCUS_NONE
+    button.custom_minimum_size = Vector2(56, 56)
+    button.add_theme_font_size_override("font_size", 15 if caption.length() <= 4 else 11)
+    button.modulate = Color(0.88, 0.94, 1.0, 0.84)
+    button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     add_child(button)
-    button.pressed.connect(callback)
+    buttons[key] = button
+
+    if is_movement:
+        button.button_down.connect(down_callback)
+        button.button_up.connect(up_callback)
+        button.tree_exiting.connect(up_callback)
+    else:
+        button.pressed.connect(down_callback)
+
+func _layout_controls() -> void:
+    if buttons.is_empty():
+        return
+
+    var viewport_size := get_viewport().get_visible_rect().size
+    var unit := clampf(minf(viewport_size.x, viewport_size.y) * 0.115, 48.0, 70.0)
+    var gap := unit * 0.12
+    var margin := maxf(12.0, unit * 0.22)
+
+    _place("left", Vector2(margin, -unit - margin), Vector2(unit, unit), false)
+    _place("right", Vector2(margin + unit * 2.0 + gap * 2.0, -unit - margin), Vector2(unit, unit), false)
+    _place("up", Vector2(margin + unit + gap, -unit * 2.0 - gap - margin), Vector2(unit, unit), false)
+    _place("down", Vector2(margin + unit + gap, -margin), Vector2(unit, unit), false)
+
+    _place("attack", Vector2(-unit - margin, -unit - margin), Vector2(unit, unit), true)
+    _place("power", Vector2(-unit * 2.0 - gap - margin, -unit * 2.0 - gap - margin), Vector2(unit, unit), true)
+    _place("jump", Vector2(-unit - margin, -unit * 2.0 - gap - margin), Vector2(unit, unit), true)
+    _place("swap", Vector2(-unit * 2.0 - gap - margin, -unit - margin), Vector2(unit, unit), true)
+    _place("nova", Vector2(-unit * 1.5 - gap * 0.5 - margin, -margin), Vector2(unit, unit), true)
+
+func _place(key: String, bottom_offset: Vector2, button_size: Vector2, right_anchored: bool) -> void:
+    var button: Button = buttons[key]
+    button.anchor_left = 1.0 if right_anchored else 0.0
+    button.anchor_right = 1.0 if right_anchored else 0.0
+    button.anchor_top = 1.0
+    button.anchor_bottom = 1.0
+    button.offset_left = bottom_offset.x
+    button.offset_top = bottom_offset.y
+    button.offset_right = bottom_offset.x + button_size.x
+    button.offset_bottom = bottom_offset.y + button_size.y
