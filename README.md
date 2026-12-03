@@ -40,7 +40,7 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 - K: switch between unlocked weapons
 - HUD buttons: purchase Heavy Blade for 100 coins and switch weapons
 - Android touchscreen: SWAP button switches between unlocked weapons
-- Android touchscreen: on-screen directional pad, attack, power, and jump buttons
+- Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, and Overlord Nova buttons; controls resize on orientation or viewport changes
 
 ## Multiplayer
 The network manager is only a connection foundation. Internet multiplayer still needs authoritative gameplay, player spawning/replication, and a reachable server.
