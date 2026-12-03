@@ -594,7 +594,10 @@ func _elemental_burst() -> void:
     _damage_enemies(32, 6.0, -1.0)
     print("Flame Burst! Energy: ", energy)
 
-func _damage_enemies(amount: int, radius: float, front_dot: float) -> void:
+func _damage_enemies(amount: int, radius: float, front_dot: float, network_ability: String = "") -> void:
+    if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server() and not network_ability.is_empty():
+        NetworkManager.request_elemental_ability(network_ability)
+        return
     for enemy in get_tree().get_nodes_in_group("enemies"):
         if not is_instance_valid(enemy):
             continue
@@ -809,7 +812,7 @@ func _sky_nova() -> void:
     energy -= 60
     sky_nova_cooldown = 17.0
     _spawn_sky_nova_effect()
-    _damage_enemies(135, 10.0, -1.0)
+    _damage_enemies(135, 10.0, -1.0, "sky_nova_unlocked")
     _update_status_hud()
     _save_game()
     print("SKY NOVA! 135 wind damage in a 10m radius.")
@@ -856,7 +859,7 @@ func _fire_nova() -> void:
     energy -= 50
     fire_nova_cooldown = 15.0
     _spawn_fire_nova_effect()
-    _damage_enemies(115, 9.0, -1.0)
+    _damage_enemies(115, 9.0, -1.0, "fire_nova_unlocked")
     _update_status_hud()
     _save_game()
     print("FIRE NOVA! 115 fire damage in a 9m radius.")
@@ -885,7 +888,7 @@ func _ice_nova() -> void:
     energy -= 45
     frost_nova_cooldown = 14.0
     _spawn_ice_nova_effect()
-    _damage_enemies(95, 8.0, -1.0)
+    _damage_enemies(95, 8.0, -1.0, "frost_nova_unlocked")
     _update_status_hud()
     _save_game()
     print("GLACIER NOVA! 95 ice damage in an 8m radius.")
@@ -914,7 +917,7 @@ func _overlord_nova() -> void:
     energy -= 40
     nova_cooldown = 12.0
     _spawn_nova_effect()
-    _damage_enemies(70, 8.0, -1.0)
+    _damage_enemies(70, 8.0, -1.0, "overlord_nova_unlocked")
     _update_status_hud()
     print("OVERLORD NOVA! 70 damage in an 8m radius.")
 
