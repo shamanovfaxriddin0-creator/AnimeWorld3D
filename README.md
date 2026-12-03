@@ -23,7 +23,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Boss rewards: 250 XP, 150 coins, and one Overlord Core
 - Defeating the boss unlocks the Overlord Core item; consume it from the inventory to unlock Overlord Nova (70 damage, 8m radius, 40 energy, 12s cooldown)
 - Boss slam warning ring expands to the actual 7m damage radius, with a persistent victory reward screen after defeat
-- Stylized raider models with overhead health bars, hit flashes, attack motion, and defeat animation
+- Stylized raider models with overhead health bars, hit flashes, readable attack windups that give players a dodge window, strike/recovery animation, and defeat animation
 - Procedural anime-inspired adventurer with hair, outfit, face details, and a basic run cycle
 - Player health, enemy damage, and area-of-effect elemental attacks
 - Player defeat flow: movement and combat pause on zero HP, then the player respawns at Starter Island after a 4-second delay with restored HP and energy
