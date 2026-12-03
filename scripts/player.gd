@@ -821,6 +821,9 @@ func _refresh_inventory_ui() -> void:
         sky_core_button.disabled = sky_nova_unlocked or int(inventory.get("Sky Core", 0)) < 1
         sky_core_button.text = "SKY NOVA UNLOCKED" if sky_nova_unlocked else "USE SKY CORE: UNLOCK SKY NOVA"
 
+func apply_server_damage(amount: int) -> void:
+    take_damage(clampi(amount, 1, 50))
+
 func take_damage(amount: int) -> void:
     if amount <= 0 or is_defeated:
         return
