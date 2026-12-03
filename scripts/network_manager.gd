@@ -139,6 +139,8 @@ func receive_player_state(peer_id: int, position: Vector3, facing: float, player
     _apply_remote_state(peer_id, position, facing, player_health)
 
 func _validate_remote_motion(peer_id: int, position: Vector3, facing: float) -> bool:
+    if peer_defeat_timestamps.has(peer_id):
+        return false
     if not position.is_finite() or not is_finite(facing):
         return false
     if position.length() > MAX_WORLD_DISTANCE:
