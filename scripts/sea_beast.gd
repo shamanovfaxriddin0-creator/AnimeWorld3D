@@ -43,13 +43,24 @@ func _process(delta: float) -> void:
         health_label.text = "SEA BEAST  %d / %d" % [health, max_health]
 
 func take_damage(amount: int) -> void:
-    if defeated:
+    if defeated or amount <= 0:
         return
     health = maxi(0, health - amount)
     if is_instance_valid(health_label):
         health_label.text = "SEA BEAST  %d / %d" % [health, max_health]
     if health <= 0:
         _defeat()
+
+func get_network_health() -> int:
+    return health
+
+func apply_network_state(current_health: int, is_defeated: bool) -> void:
+    health = clampi(current_health, 0, max_health)
+    defeated = is_defeated or health <= 0
+    if is_instance_valid(health_label):
+        health_label.text = "SEA BEAST  %d / %d" % [health, max_health]
+    if defeated:
+        visible = false
 
 func _attack_player() -> void:
     if is_instance_valid(target) and target.has_method("take_damage"):
@@ -68,13 +79,17 @@ func _attack_player() -> void:
 
 func _defeat() -> void:
     defeated = true
-    if is_instance_valid(target):
-        if target.has_method("gain_xp"):
-            target.gain_xp(400)
-        if target.has_method("add_coins"):
-            target.add_coins(250)
-        if target.has_method("add_item"):
-            target.add_item("Sea Scale", 1)
+    if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+        if is_instance_valid(target):
+            if target.has_method("gain_xp"):
+                target.gain_xp(400)
+            if target.has_method("add_coins"):
+                target.add_coins(250)
+            if target.has_method("add_item"):
+                target.add_item("Sea Scale", 1)
+    elif multiplayer.is_server():
+        var reward_peer := int(get_meta("last_hit_peer_id", 1))
+        NetworkManager.award_combat_reward(reward_peer, 400, 250, "Sea Scale")
     var tween := create_tween()
     tween.tween_property(self, "scale", Vector3.ZERO, 1.0)
     tween.tween_callback(queue_free)
