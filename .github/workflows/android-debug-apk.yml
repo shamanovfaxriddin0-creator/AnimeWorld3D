@@ -73,9 +73,18 @@ jobs:
         run: |
           mkdir -p build
           # Populate the preset at runtime so Godot's preset validator sees a complete debug keystore.
-          sed -i "s|^keystore/debug=.*|keystore/debug=\\"$HOME/.android/debug.keystore\\"|" export_presets.cfg
-          sed -i 's|^keystore/debug_user=.*|keystore/debug_user="androiddebugkey"|' export_presets.cfg
-          sed -i 's|^keystore/debug_password=.*|keystore/debug_password="android"|' export_presets.cfg
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("export_presets.cfg")
+          lines = p.read_text().splitlines()
+          values = {
+              "keystore/debug=": 'keystore/debug="' + str(Path.home() / ".android/debug.keystore") + '"',
+              "keystore/debug_user=": 'keystore/debug_user="androiddebugkey"',
+              "keystore/debug_password=": 'keystore/debug_password="android"',
+          }
+          lines = [next((v for k, v in values.items() if line.startswith(k)), line) for line in lines]
+          p.write_text("\\n".join(lines) + "\\n")
+          PY
           godot --headless --verbose --path . --export-debug "Android" build/AnimeWorld3D-debug.apk
           test -s build/AnimeWorld3D-debug.apk
 
