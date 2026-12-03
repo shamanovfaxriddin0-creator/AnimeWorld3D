@@ -51,7 +51,7 @@ This is an original project inspired by the broad anime-adventure RPG genre. It 
 
 Player presence and movement are synchronized. Standard Raider-family attacks are checked by the host, which applies enemy HP changes and broadcasts shared health/death. The player who lands the defeating hit receives that enemy's XP, coins, quest progress, and possible potion drop.
 
-The Island Overlord, Frost Emperor, Fire Emperor, and Sky Dragon now use the same host-validated damage flow, shared boss HP/death state, and reward routing to the player who lands the final hit. Boss AI and incoming boss attacks are still simulated locally and are not yet fully authoritative or synchronized. PvP, matchmaking, relay servers, internet NAT traversal, and full anti-cheat remain future work. Playing across the public internet may require router port forwarding or a dedicated server.
+The Island Overlord, Frost Emperor, Fire Emperor, and Sky Dragon use host-validated damage, shared boss HP/death state, and co-op party rewards: every connected player who successfully damages a boss receives the full boss XP, coins, and unique drop. Boss AI and incoming boss attacks are still simulated locally and are not yet fully authoritative or synchronized. PvP, matchmaking, relay servers, internet NAT traversal, and full anti-cheat remain future work. Playing across the public internet may require router port forwarding or a dedicated server.
 
 ## Controls
 - WASD / arrow keys: move
