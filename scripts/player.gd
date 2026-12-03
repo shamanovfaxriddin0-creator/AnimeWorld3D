@@ -45,6 +45,9 @@ var core_button: Button
 var nova_button: Button
 var overlord_nova_unlocked := false
 var nova_cooldown := 0.0
+var frost_nova_unlocked := false
+var frost_nova_cooldown := 0.0
+var frost_button: Button
 var xp_bar: ProgressBar
 var mobile_controls: CanvasLayer
 var health_bar: ProgressBar
@@ -100,6 +103,7 @@ func _physics_process(delta: float) -> void:
         camera_pivot.global_position = global_position + Vector3(0, 2.0, 0)
     power_timer = maxf(0.0, power_timer - delta)
     nova_cooldown = maxf(0.0, nova_cooldown - delta)
+    frost_nova_cooldown = maxf(0.0, frost_nova_cooldown - delta)
     combo_window = maxf(0.0, combo_window - delta)
     if combo_window <= 0.0:
         combo_step = 0
@@ -144,6 +148,8 @@ func _physics_process(delta: float) -> void:
         _switch_weapon()
     if Input.is_key_just_pressed(KEY_R):
         _overlord_nova()
+    if Input.is_key_just_pressed(KEY_T):
+        _ice_nova()
     sprinting = Input.is_key_pressed(KEY_SHIFT) or sprinting
     if Input.is_key_just_released(KEY_SHIFT):
         sprinting = false
@@ -570,6 +576,50 @@ func _unlock_overlord_nova() -> void:
     _save_game()
     print("Overlord Nova unlocked! Press R or use the HUD button.")
 
+func _unlock_frost_nova() -> void:
+    if frost_nova_unlocked:
+        return
+    var crowns := int(inventory.get("Frost Crown", 0))
+    if crowns < 1:
+        return
+    inventory["Frost Crown"] = crowns - 1
+    if int(inventory["Frost Crown"]) <= 0:
+        inventory.erase("Frost Crown")
+    frost_nova_unlocked = true
+    _refresh_inventory_ui()
+    _update_status_hud()
+    _save_game()
+    print("Glacier Nova unlocked! Press T or use the HUD button.")
+
+func _ice_nova() -> void:
+    if not frost_nova_unlocked or frost_nova_cooldown > 0.0 or energy < 45:
+        return
+    energy -= 45
+    frost_nova_cooldown = 14.0
+    _spawn_ice_nova_effect()
+    _damage_enemies(95, 8.0, -1.0)
+    _update_status_hud()
+    _save_game()
+    print("GLACIER NOVA! 95 ice damage in an 8m radius.")
+
+func _spawn_ice_nova_effect() -> void:
+    var nova := MeshInstance3D.new()
+    var sphere := SphereMesh.new()
+    sphere.radius = 1.0
+    sphere.height = 2.0
+    nova.mesh = sphere
+    nova.position = global_position + Vector3(0, 1.0, 0)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.25, 0.82, 1.0, 0.38)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.emission_enabled = true
+    material.emission = Color(0.12, 0.72, 1.0)
+    nova.material_override = material
+    get_tree().current_scene.add_child(nova)
+    var tween := nova.create_tween()
+    tween.tween_property(nova, "scale", Vector3(8.0, 8.0, 8.0), 0.55)
+    tween.tween_callback(nova.queue_free)
+
 func _overlord_nova() -> void:
     if not overlord_nova_unlocked or nova_cooldown > 0.0 or energy < 40:
         return
@@ -634,6 +684,7 @@ func _save_game() -> void:
         "heavy_blade_unlocked": heavy_blade_unlocked,
         "equipped_weapon": equipped_weapon,
         "overlord_nova_unlocked": overlord_nova_unlocked,
+        "frost_nova_unlocked": frost_nova_unlocked,
         "island_quest_stage": island_quest_stage,
         "island_quest_progress": island_quest_progress
     }
@@ -673,6 +724,7 @@ func _load_game() -> void:
     heavy_blade_unlocked = bool(data.get("heavy_blade_unlocked", false))
     equipped_weapon = 1 if heavy_blade_unlocked and int(data.get("equipped_weapon", 0)) == 1 else 0
     overlord_nova_unlocked = bool(data.get("overlord_nova_unlocked", false))
+    frost_nova_unlocked = bool(data.get("frost_nova_unlocked", false))
     island_quest_stage = clampi(int(data.get("island_quest_stage", 0)), 0, 2)
     island_quest_progress = clampi(int(data.get("island_quest_progress", 0)), 0, 3)
 
@@ -785,6 +837,10 @@ func _build_status_hud() -> void:
     core_button.text = "USE CORE: UNLOCK NOVA"
     core_button.pressed.connect(_unlock_overlord_nova)
     inventory_stack.add_child(core_button)
+    frost_button = Button.new()
+    frost_button.text = "USE FROST CROWN: UNLOCK ICE"
+    frost_button.pressed.connect(_unlock_frost_nova)
+    inventory_stack.add_child(frost_button)
 
 func _update_status_hud() -> void:
     if is_instance_valid(health_bar):
