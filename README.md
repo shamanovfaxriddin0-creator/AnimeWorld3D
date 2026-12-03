@@ -11,7 +11,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Sky Island is a floating cloud-stone plateau reached through a high-altitude portal; it features hanging rock shards, luminous sky crystals, a rune shrine, side platforms, five Cloud Raiders, and the 800-HP Sky Dragon boss
 - Defeating the Sky Dragon awards 800 XP, 600 coins, and a Sky Core; consume the Sky Core in the inventory to permanently unlock Sky Nova (135 damage, 10m radius, 60 energy, 17-second cooldown)
 - Defeating the Fire Emperor awards 650 XP, 450 coins, and a Flame Core; consume the Flame Core in the inventory to permanently unlock Fire Nova (115 damage, 9m radius, 50 energy, 15-second cooldown)
-- Frost Emperor uses a telegraphed 9m ice slam, stronger melee attacks with a longer visible windup and dodge window, a proximity boss HUD, and rewards 500 XP, 300 coins, and a Frost Crown
+- Frost Emperor uses a telegraphed 9m ice slam that hits every player caught in its radius, stronger melee attacks with a longer visible windup and dodge window, a proximity boss HUD, and rewards 500 XP, 300 coins, and a Frost Crown
 - Frost Crown unlocks Glacier Nova permanently: 95 damage in an 8m radius, 45 energy, and a 14-second cooldown; the ability is saved and has a dedicated touchscreen HUD button
 - Glacier Nova unlocks a summonable Ice Dragon companion: it follows the player for 25 seconds, attacks the nearest enemy for 35 damage every 2.4 seconds within 13m, and has a 45-second summon cooldown
 - Procedurally generated starter island, trees, lighting, and an Island Guide NPC
@@ -19,7 +19,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Third-person player controller with camera-relative movement (WASD / arrow keys), orbit camera, and adjustable pitch
 - Jump, two unlockable weapons, three-hit combo attacks, and an original elemental burst ability
 - Three starter-island raiders with chase AI that retargets the nearest active co-op player, telegraphed melee attacks, and health
-- Island Overlord boss with 300 HP, a boss health HUD, nearest-player co-op targeting, telegraphed ground slam, and heavy melee attacks with a visible windup and dodge window
+- Island Overlord boss with 300 HP, a boss health HUD, nearest-player co-op targeting, telegraphed ground slam that hits every player caught in its radius, and heavy melee attacks with a visible windup and dodge window
 - Boss rewards: 250 XP, 150 coins, and one Overlord Core
 - Defeating the boss unlocks the Overlord Core item; consume it from the inventory to unlock Overlord Nova (70 damage, 8m radius, 40 energy, 12s cooldown)
 - Boss slam warning ring expands to the actual 7m damage radius, with a persistent victory reward screen after defeat
