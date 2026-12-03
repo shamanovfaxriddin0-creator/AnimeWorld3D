@@ -109,3 +109,6 @@ Enemy, Island Overlord/Frost Emperor, Fire Emperor, and Sky Dragon attacks now r
 
 
 Remote multiplayer player HP is now tracked by the host: accepted damage subtracts from the host-held value, client state updates cannot restore HP during play, defeated players remain at 0 HP for the server-enforced respawn delay, and the host restores the tracked respawn HP before accepting the revived state. This remains an early LAN implementation; the initial HP ceiling is seeded from the joining player's first reported health and still needs a fully trusted character-progression/stat initialization flow.
+
+
+Multiplayer reward delivery is bounded on the host and again at the receiving client: XP and coin grants are capped at 1,000 per award, and item rewards are restricted to the game's known reward-item allowlist. This hardens reward payloads, but player progression is not yet fully persisted and recalculated by a dedicated authoritative account service.
