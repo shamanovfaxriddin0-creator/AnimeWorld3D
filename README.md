@@ -155,6 +155,10 @@ Until a server-owned inventory and currency transaction protocol is available, c
 
 The shared inventory grant method now accepts only the existing game-item allowlist, rejects non-positive or oversized grant amounts, and prevents stacks from exceeding 9,999. This protects local/offline inventory operations and the host reward-application path from accidental unknown-item or overflow grants. It does not make client inventory authoritative or provide persistent server accounts.
 
+### Host-authoritative ability unlocks
+
+Remote LAN clients now request Overlord Nova, Glacier Nova, Fire Nova, and Sky Nova unlocks through a reliable host RPC. The host checks the exact core/crown required for each ability against that player's session item ledger, which is populated only by host-issued combat drops. The host consumes the item and records a one-time unlock before notifying the client. Client-side ability and inventory state changes only after a response from the host. Session item and unlock ledgers are cleared on disconnect; locally saved pre-session cores/crowns are not trusted for remote multiplayer unlocks. Offline play and the host retain local unlock behavior. Persistent server-owned profiles remain future work.
+
 ### Host-authoritative Small Potion use
 
 Remote LAN clients now request Small Potion use through a reliable host RPC. The host accepts only potions earned as combat drops during the current session, checks the server-held player HP and maximum HP, consumes one session potion, and applies a capped 40-HP heal before replying. The client changes its health and local inventory only after a response from the host. Session potion counts start at zero and are cleared on disconnect; locally saved pre-session potions are intentionally not trusted by the remote multiplayer transaction flow. Offline play and the host retain local potion use. This is session-scoped validation, not a persistent server-owned inventory.
