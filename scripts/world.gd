@@ -3,12 +3,14 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
 const BOSS_SCRIPT = preload("res://scripts/boss.gd")
+const NPC_SCRIPT = preload("res://scripts/npc.gd")
 
 func _ready() -> void:
     _make_lighting()
     _make_water()
     _make_island()
     _make_player()
+    _make_npc()
     _make_enemies()
     _make_boss()
     _make_hud()
@@ -214,3 +216,9 @@ func _make_boss() -> void:
     boss.set_script(BOSS_SCRIPT)
     boss.position = Vector3(0, 2.0, -25)
     add_child(boss)
+
+func _make_npc() -> void:
+    var guide := StaticBody3D.new()
+    guide.set_script(NPC_SCRIPT)
+    guide.position = Vector3(-5.0, 0.0, 3.0)
+    add_child(guide)
