@@ -27,6 +27,10 @@ A green CI run is a useful import/startup gate. It does not prove gameplay corre
 - Verify dash costs 18 energy, cannot be spammed, and rejected requests do not move the client.
 - Test host shutdown and client disconnect during combat and while aboard the boat.
 
+## Automated Android debug APK export
+
+The separate `Android debug APK` GitHub Actions workflow can be run manually from the repository Actions tab, and it also runs when the Android preset, project configuration, scripts, scenes, or that workflow change. It installs JDK 17, Android API 34/build-tools 34.0.0, and Godot 4.4.1 export templates, then attempts a debug export using the `Android` preset. If export succeeds, the `AnimeWorld3D-Android-debug` artifact is available in that workflow run for 7 days. A successful CI export is not a substitute for installing and testing the APK on physical Android devices; it is not a release-signed production build.
+
 ## Android release gate
 
 - Install matching Godot export templates, Android SDK, build-tools, platform-tools, and a supported JDK.
@@ -39,7 +43,7 @@ A green CI run is a useful import/startup gate. It does not prove gameplay corre
 
 ## Current release status
 
-Godot 4.4.1 import and headless main-scene smoke tests have passed repeatedly in GitHub Actions, including the recent combat and co-op targeting changes. These are import/startup checks only; they do not replace multiplayer gameplay tests. An Android export preset is present, but no APK export, release signing configuration, or physical-device test report is claimed yet.
+Godot 4.4.1 import and headless main-scene smoke tests have passed repeatedly in GitHub Actions, including the recent combat and co-op targeting changes. These are import/startup checks only; they do not replace multiplayer gameplay tests. An Android export preset and an automated debug-APK export workflow are present. The workflow must complete successfully before an APK artifact exists; no release signing configuration or physical-device test report is claimed yet.
 
 ## Android export preset
 
