@@ -84,7 +84,9 @@ The Island Overlord, Frost Emperor, Fire Emperor, and Sky Dragon use host-valida
 - Android touchscreen: SUMMON ICE DRAGON calls the companion after Glacier Nova is unlocked
 - Android touchscreen: TALK boards or leaves the sailboat when close to it
 - Android touchscreen: responsive directional pad, attack, power, jump, weapon swap, Overlord Nova, hold-to-sprint, Dash, and TALK buttons; controls resize on orientation or viewport changes
-- Android camera: drag the upper-right play area to rotate the third-person camera; action buttons remain separate
+- Android camera: drag the upper-right play area to rotate the third-person camera; touch gestures over UI buttons are excluded from camera input
+- Android touch safety: movement and sprint inputs are released automatically when the app is paused or loses window focus
+- Android HUD: rounded, high-contrast touch buttons with distinct movement/action styling
 
 ## Multiplayer status
 The current LAN prototype synchronizes player presence and movement. Standard Raider-family enemy attacks are host-validated and their HP/death state is shared. Boss damage and HP/death are host-validated and synchronized; connected players who land at least one valid hit receive the full boss reward. Boss AI and incoming boss attacks are not yet authoritative, and PvP remains future work.
