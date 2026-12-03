@@ -28,6 +28,7 @@ var boss_hud_layer: CanvasLayer
 
 func _ready() -> void:
     add_to_group("enemies")
+    add_to_group("bosses")
     if frost_variant:
         health = 500
     home_position = global_position
@@ -318,7 +319,7 @@ func _die(grant_reward: bool = true) -> void:
                 player.add_coins(reward_coins)
                 player.add_item(reward_item, 1)
         elif multiplayer.is_server():
-            NetworkManager.award_combat_reward(int(get_meta("last_hit_peer_id", 1)), reward_xp, reward_coins, reward_item)
+            NetworkManager.award_boss_party_reward(String(name), int(get_meta("last_hit_peer_id", 1)), reward_xp, reward_coins, reward_item)
     var tween := create_tween()
     tween.set_parallel(true)
     tween.tween_property(self, "scale", Vector3(0.1, 0.1, 0.1), 0.7)
