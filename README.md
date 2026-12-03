@@ -18,8 +18,8 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - First persistent quest: speak to the Island Guide, defeat three Raiders, then return for 100 XP and 75 coins
 - Third-person player controller with camera-relative movement (WASD / arrow keys), orbit camera, and adjustable pitch
 - Jump, two unlockable weapons, three-hit combo attacks, and an original elemental burst ability
-- Three starter-island raiders with chase AI, melee attacks, and health
-- Island Overlord boss with 300 HP, a boss health HUD, telegraphed ground slam, and heavy melee attacks with a visible windup and dodge window
+- Three starter-island raiders with chase AI that retargets the nearest active co-op player, telegraphed melee attacks, and health
+- Island Overlord boss with 300 HP, a boss health HUD, nearest-player co-op targeting, telegraphed ground slam, and heavy melee attacks with a visible windup and dodge window
 - Boss rewards: 250 XP, 150 coins, and one Overlord Core
 - Defeating the boss unlocks the Overlord Core item; consume it from the inventory to unlock Overlord Nova (70 damage, 8m radius, 40 energy, 12s cooldown)
 - Boss slam warning ring expands to the actual 7m damage radius, with a persistent victory reward screen after defeat
