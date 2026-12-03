@@ -200,3 +200,5 @@ An Android export preset named `Android` is now included in `export_presets.cfg`
 
 
 - Co-op combat: the authoritative host targets connected remote players as well as the host player, and routes enemy/boss damage to the correct peer.
+
+- Combat feedback: raiders and bosses flash briefly on confirmed hits, including health changes received through multiplayer state replication, so co-op damage is visually readable on each client.
