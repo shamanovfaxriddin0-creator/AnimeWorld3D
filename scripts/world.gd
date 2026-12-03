@@ -82,7 +82,6 @@ func _make_island() -> void:
     collision.position.y = -2.0
     island.add_child(collision)
 
-    _make_beach_ring()
     _make_stone_path()
     _make_trees()
     _make_rocks()
