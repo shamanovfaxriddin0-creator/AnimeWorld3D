@@ -37,7 +37,7 @@ This is a production target, not a claim that the current prototype already has 
 - Cohesive anime art direction and original character/environment assets.
 - PBR/stylized materials, high-quality lighting, shadows, atmospheric depth, water and VFX.
 - LODs, occlusion culling, instancing, texture budgets, pooled effects.
-- Scalable Ultra / High / Balanced / Performance presets.
+- Scalable Ultra / High / Balanced / Performance presets (runtime selector and local preference persistence added; real-device profiling still required).
 - Profile sustained performance and thermal behavior on real Android devices.
 
 ### 5. Android release
@@ -59,7 +59,7 @@ The repository has grown beyond the initial foundation into a feature-rich proce
 
 Multiplayer protections now include host-validated enemy/boss damage and rewards, session-scoped purchase/potion/ability-unlock/ability-energy checks, host-approved dash, movement sanity checks, and disconnect cleanup. This is still not a fully authoritative online RPG: player movement/physics, several progression/save flows, boss AI and some world interactions remain partly client/local driven. Remote sprint energy, dash energy, and elemental ability energy are now charged and regenerated through a host-held session ledger, but player movement physics itself is not authoritative. Session ledgers are not persistent account profiles; internet matchmaking, relay/NAT traversal, PvP, and production anti-cheat are not implemented.
 
-The player and world are still largely procedural placeholder art rather than a finished Ultra-quality asset pipeline. The Android renderer is configured for GL Compatibility, but there is no verified Android export preset, signed APK, physical-device performance report, or completed runtime QA. A GitHub Actions Godot 4.4.1 headless import/startup workflow and a release test checklist have been added. The workflow passed for code commit `3ebf64bb9bcc51fbf355acab4236991956cf9a9d`; this is an import/startup smoke test, not a full gameplay or Android release test.
+The player and world are still largely procedural placeholder art rather than a finished Ultra-quality asset pipeline. A runtime graphics selector now offers Ultra / High / Balanced / Performance settings, but these are rendering trade-offs rather than proof of Ultra performance on target phones. The Android renderer is configured for GL Compatibility, but there is no verified Android export preset, signed APK, physical-device performance report, or completed runtime QA. A GitHub Actions Godot 4.4.1 headless import/startup workflow and a release test checklist have been added. The workflow passed for code commit `3ebf64bb9bcc51fbf355acab4236991956cf9a9d`; this is an import/startup smoke test, not a full gameplay or Android release test.
 
 ## Release principle
 Prioritize a polished, testable vertical slice before expanding the world. Do not label a feature complete or promise an APK until it has actually been built and tested.
