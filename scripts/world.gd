@@ -64,11 +64,16 @@ func _make_lighting() -> void:
     sky.sky_material = sky_material
     environment.sky = sky
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    environment.ambient_light_energy = 0.8
+    environment.ambient_light_energy = 0.95
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.tonemap_exposure = 1.12
+    environment.glow_enabled = true
+    environment.glow_intensity = 0.42
+    environment.glow_strength = 0.72
+    environment.glow_bloom = 0.08
     environment.fog_enabled = true
     environment.fog_light_color = Color(0.60, 0.75, 0.84)
-    environment.fog_density = 0.0025
+    environment.fog_density = 0.0018
     world_env.environment = environment
     add_child(world_env)
 
@@ -76,16 +81,40 @@ func _make_water() -> void:
     var water := MeshInstance3D.new()
     water.name = "Ocean"
     var plane := PlaneMesh.new()
-    plane.size = Vector2(260, 260)
+    plane.size = Vector2(320, 320)
+    plane.subdivide_width = 96
+    plane.subdivide_depth = 96
     water.mesh = plane
     water.position.y = -2.25
 
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.035, 0.34, 0.53, 0.82)
-    material.metallic = 0.22
-    material.roughness = 0.2
-    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    water.material_override = material
+    var water_shader := Shader.new()
+    water_shader.code = """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque;
+uniform vec4 deep_color : source_color = vec4(0.012, 0.16, 0.32, 1.0);
+uniform vec4 shallow_color : source_color = vec4(0.035, 0.48, 0.62, 1.0);
+uniform float wave_strength = 0.16;
+void vertex() {
+    float wave_a = sin(VERTEX.x * 0.12 + TIME * 0.8);
+    float wave_b = cos(VERTEX.z * 0.15 - TIME * 0.65);
+    float wave_c = sin((VERTEX.x + VERTEX.z) * 0.07 + TIME * 0.42);
+    VERTEX.y += (wave_a * 0.48 + wave_b * 0.34 + wave_c * 0.22) * wave_strength;
+}
+void fragment() {
+    vec2 flow_uv = UV * 9.0 + vec2(TIME * 0.018, -TIME * 0.012);
+    float ripple = sin(flow_uv.x * 2.2 + sin(flow_uv.y * 1.7)) * 0.5 + 0.5;
+    float crest = smoothstep(0.72, 0.96, ripple);
+    float depth_mix = clamp(0.48 + sin(UV.x * 7.0 + TIME * 0.12) * 0.12, 0.0, 1.0);
+    ALBEDO = mix(deep_color.rgb, shallow_color.rgb, depth_mix * 0.62 + crest * 0.18);
+    ROUGHNESS = 0.17;
+    METALLIC = 0.18;
+    SPECULAR = 0.72;
+    EMISSION = shallow_color.rgb * crest * 0.035;
+}
+"""
+    var water_material := ShaderMaterial.new()
+    water_material.shader = water_shader
+    water.material_override = water_material
     add_child(water)
 
 func _make_island() -> void:
@@ -151,41 +180,68 @@ func _make_stone_path() -> void:
 func _make_trees() -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = 24031
-    for i in range(28):
+    for i in range(36):
         var angle := rng.randf_range(0.0, TAU)
-        var distance := rng.randf_range(15.0, 33.0)
+        var distance := rng.randf_range(14.0, 34.0)
         var point := Vector3(cos(angle) * distance, 0, sin(angle) * distance)
-        _make_tree(point, rng.randf_range(0.8, 1.35), rng)
+        _make_tree(point, rng.randf_range(0.85, 1.42), rng)
 
 func _make_tree(point: Vector3, scale_factor: float, rng: RandomNumberGenerator) -> void:
+    var tree_root := Node3D.new()
+    tree_root.name = "AnimePalmTree"
+    tree_root.position = point
+    tree_root.rotation.y = rng.randf_range(0.0, TAU)
+    add_child(tree_root)
+
+    var bark := StandardMaterial3D.new()
+    bark.albedo_color = Color(0.34, 0.19, 0.105)
+    bark.roughness = 0.94
     var trunk := MeshInstance3D.new()
     var trunk_mesh := CylinderMesh.new()
-    trunk_mesh.top_radius = 0.22 * scale_factor
+    trunk_mesh.top_radius = 0.20 * scale_factor
     trunk_mesh.bottom_radius = 0.34 * scale_factor
-    trunk_mesh.height = 2.8 * scale_factor
+    trunk_mesh.height = 3.5 * scale_factor
     trunk.mesh = trunk_mesh
-    trunk.position = point + Vector3(0, 1.4 * scale_factor, 0)
-    var bark := StandardMaterial3D.new()
-    bark.albedo_color = Color(0.30, 0.17, 0.09)
-    bark.roughness = 1.0
+    trunk.position.y = 1.72 * scale_factor
+    trunk.rotation_degrees.z = rng.randf_range(-5.0, 5.0)
     trunk.material_override = bark
-    add_child(trunk)
+    tree_root.add_child(trunk)
 
-    var crown := MeshInstance3D.new()
-    var crown_mesh := SphereMesh.new()
-    crown_mesh.radius = 1.55 * scale_factor
-    crown_mesh.height = 2.8 * scale_factor
-    crown.mesh = crown_mesh
-    crown.position = point + Vector3(0, 3.0 * scale_factor, 0)
     var leaves := StandardMaterial3D.new()
     leaves.albedo_color = Color(
-        rng.randf_range(0.07, 0.12),
-        rng.randf_range(0.30, 0.43),
-        rng.randf_range(0.13, 0.20)
+        rng.randf_range(0.055, 0.12),
+        rng.randf_range(0.31, 0.48),
+        rng.randf_range(0.12, 0.22)
     )
-    leaves.roughness = 0.88
-    crown.material_override = leaves
-    add_child(crown)
+    leaves.roughness = 0.82
+    leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
+    var highlight := StandardMaterial3D.new()
+    highlight.albedo_color = Color(0.30, 0.62, 0.27)
+    highlight.roughness = 0.86
+
+    for cluster in range(5):
+        var crown := MeshInstance3D.new()
+        var crown_mesh := SphereMesh.new()
+        crown_mesh.radius = rng.randf_range(1.05, 1.38) * scale_factor
+        crown_mesh.height = crown_mesh.radius * 1.72
+        crown.mesh = crown_mesh
+        var angle := float(cluster) * TAU / 5.0
+        crown.position = Vector3(cos(angle) * 0.62, (3.15 + rng.randf_range(-0.18, 0.38)) * scale_factor, sin(angle) * 0.62)
+        crown.scale = Vector3(1.12, 0.82, 1.0)
+        crown.material_override = highlight if cluster == 0 else leaves
+        tree_root.add_child(crown)
+
+    for branch_side in [-1.0, 1.0]:
+        var branch := MeshInstance3D.new()
+        var branch_mesh := CylinderMesh.new()
+        branch_mesh.top_radius = 0.055 * scale_factor
+        branch_mesh.bottom_radius = 0.11 * scale_factor
+        branch_mesh.height = 1.15 * scale_factor
+        branch.mesh = branch_mesh
+        branch.position = Vector3(branch_side * 0.42, 2.25 * scale_factor, 0)
+        branch.rotation_degrees.z = branch_side * -42.0
+        branch.material_override = bark
+        tree_root.add_child(branch)
 
 func _make_rocks() -> void:
     var rng := RandomNumberGenerator.new()
