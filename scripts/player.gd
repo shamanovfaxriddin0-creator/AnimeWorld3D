@@ -1,6 +1,13 @@
 extends CharacterBody3D
 
 const MOVE_SPEED := 7.0
+const SPRINT_SPEED := 10.5
+const ENERGY_REGEN_PER_SECOND := 16.0
+const SPRINT_ENERGY_PER_SECOND := 7.0
+const DASH_COST := 18
+const DASH_SPEED := 17.0
+const DASH_DURATION := 0.18
+const DASH_COOLDOWN := 1.0
 const JUMP_SPEED := 6.0
 const GRAVITY := 18.0
 const MOBILE_CONTROLS = preload("res://scripts/mobile_controls.gd")
@@ -8,6 +15,11 @@ const SAVE_PATH := "user://animeworld_save.json"
 const SAVE_VERSION := 1
 
 var attack_timer := 0.0
+var dash_timer := 0.0
+var dash_cooldown := 0.0
+var dash_direction := Vector3.ZERO
+var sprinting := false
+var energy_fraction := 0.0
 var combo_window := 0.0
 var combo_step := 0
 var sword_root: Node3D
@@ -60,6 +72,20 @@ func _physics_process(delta: float) -> void:
         save_elapsed = 0.0
         _save_game()
     attack_timer = maxf(0.0, attack_timer - delta)
+    dash_timer = maxf(0.0, dash_timer - delta)
+    dash_cooldown = maxf(0.0, dash_cooldown - delta)
+    if sprinting and energy > 0:
+        energy_fraction -= SPRINT_ENERGY_PER_SECOND * delta
+    elif power_timer <= 0.0 and energy < max_energy:
+        energy_fraction += ENERGY_REGEN_PER_SECOND * delta
+    while energy_fraction >= 1.0 and energy < max_energy:
+        energy += 1
+        energy_fraction -= 1.0
+    while energy_fraction <= -1.0 and energy > 0:
+        energy -= 1
+        energy_fraction += 1.0
+    if energy <= 0 or energy >= max_energy:
+        energy_fraction = 0.0
     _update_status_hud()
     _animate_character(delta)
     power_timer = maxf(0.0, power_timer - delta)
@@ -76,9 +102,13 @@ func _physics_process(delta: float) -> void:
     if Input.is_key_pressed(KEY_S): z_axis += 1.0
 
     var move_dir := Vector3(x_axis, 0, z_axis).normalized()
-    if move_dir.length() > 0.01:
-        velocity.x = move_dir.x * MOVE_SPEED
-        velocity.z = move_dir.z * MOVE_SPEED
+    var current_speed := SPRINT_SPEED if sprinting and energy > 0 else MOVE_SPEED
+    if dash_timer > 0.0:
+        velocity.x = dash_direction.x * DASH_SPEED
+        velocity.z = dash_direction.z * DASH_SPEED
+    elif move_dir.length() > 0.01:
+        velocity.x = move_dir.x * current_speed
+        velocity.z = move_dir.z * current_speed
         rotation.y = atan2(-move_dir.x, -move_dir.z)
     else:
         velocity.x = move_toward(velocity.x, 0, MOVE_SPEED * 5.0 * delta)
@@ -99,6 +129,11 @@ func _physics_process(delta: float) -> void:
         _switch_weapon()
     if Input.is_key_just_pressed(KEY_R):
         _overlord_nova()
+    sprinting = Input.is_key_pressed(KEY_SHIFT) or sprinting
+    if Input.is_key_just_released(KEY_SHIFT):
+        sprinting = false
+    if Input.is_key_just_pressed(KEY_Q):
+        _dash()
 
     move_and_slide()
 
@@ -110,10 +145,31 @@ func _build_mobile_controls() -> void:
     mobile_controls.jump_pressed.connect(_jump)
     mobile_controls.weapon_switch_pressed.connect(_switch_weapon)
     mobile_controls.nova_pressed.connect(_overlord_nova)
+    mobile_controls.dash_pressed.connect(_dash)
+    mobile_controls.sprint_changed.connect(_set_sprinting)
 
 func _jump() -> void:
     if is_on_floor():
         velocity.y = JUMP_SPEED
+
+func _set_sprinting(active: bool) -> void:
+    sprinting = active
+
+func _dash() -> void:
+    if dash_cooldown > 0.0 or energy < DASH_COST:
+        return
+    var input_x := Input.get_axis("ui_left", "ui_right")
+    var input_z := Input.get_axis("ui_up", "ui_down")
+    var direction := Vector3(input_x, 0.0, input_z).normalized()
+    if direction.length() < 0.01:
+        direction = -global_transform.basis.z
+    dash_direction = direction.normalized()
+    rotation.y = atan2(-dash_direction.x, -dash_direction.z)
+    dash_timer = DASH_DURATION
+    dash_cooldown = DASH_COOLDOWN
+    energy -= DASH_COST
+    _update_status_hud()
+    _save_game()
 
 func _build_body() -> void:
     var outfit := Color(0.10, 0.22, 0.62)
