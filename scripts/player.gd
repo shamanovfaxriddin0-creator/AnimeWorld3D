@@ -206,11 +206,11 @@ func _update_quest_ui() -> void:
     if not is_instance_valid(quest_label):
         return
     if island_quest_stage == 0:
-        quest_label.text = "ISLAND QUEST\\nTalk to the Island Guide"
+        quest_label.text = "ISLAND QUEST\nTalk to the Island Guide"
     elif island_quest_stage == 1:
-        quest_label.text = "ISLAND QUEST\\nDefeat Raiders: %d/3" % island_quest_progress
+        quest_label.text = "ISLAND QUEST\nDefeat Raiders: %d/3" % island_quest_progress
     else:
-        quest_label.text = "QUEST COMPLETE\\nIsland protected!  +100 XP  +75 Coins"
+        quest_label.text = "QUEST COMPLETE\nIsland protected!  +100 XP  +75 Coins"
 
 func _jump() -> void:
     if is_on_floor():
