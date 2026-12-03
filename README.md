@@ -157,6 +157,8 @@ The shared inventory grant method now accepts only the existing game-item allowl
 
 Ability unlock requests are additionally rate-limited per connected peer (350 ms between attempts) to reduce reliable-RPC spam; the limiter is cleared when that peer disconnects.
 
+Remote multiplayer ability energy is host-tracked in a per-session ledger: the server applies 16 energy/second regeneration up to 100, validates each Nova's fixed cost (40/45/50/60), rejects insufficient energy, and sends the confirmed balance to the client. Client-side energy regeneration is disabled while connected; offline/host energy behavior remains local. This session ledger resets on disconnect and is not yet linked to persistent level-based max-energy progression.
+
 Elemental Nova activation requests are also checked by the host: only session-unlocked abilities are accepted, damage/radius/cooldown values come from a fixed server allowlist, and each peer has an independent server cooldown. Remote clients request one ability activation instead of submitting per-enemy damage values. Energy is still locally tracked on clients and is not yet fully server-authoritative.
 
 ### Host-authoritative ability unlocks
