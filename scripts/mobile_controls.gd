@@ -10,9 +10,71 @@ signal sprint_changed(active: bool)
 signal camera_dragged(delta: Vector2)
 signal interact_pressed
 
-var look_touch_index := -1
+class VirtualJoystick extends Control:
+    signal vector_changed(value: Vector2)
 
+    var touch_index := -1
+    var value := Vector2.ZERO
+    var knob_offset := Vector2.ZERO
+
+    func _ready() -> void:
+        custom_minimum_size = Vector2(148.0, 148.0)
+        mouse_filter = Control.MOUSE_FILTER_STOP
+        queue_redraw()
+
+    func _gui_input(event: InputEvent) -> void:
+        if event is InputEventScreenTouch:
+            var touch := event as InputEventScreenTouch
+            if touch.pressed and touch_index == -1 and Rect2(Vector2.ZERO, size).has_point(touch.position):
+                touch_index = touch.index
+                _update_stick(touch.position)
+                accept_event()
+            elif not touch.pressed and touch.index == touch_index:
+                touch_index = -1
+                _set_value(Vector2.ZERO)
+                accept_event()
+        elif event is InputEventScreenDrag:
+            var drag := event as InputEventScreenDrag
+            if drag.index == touch_index:
+                _update_stick(drag.position)
+                accept_event()
+
+    func _update_stick(pointer: Vector2) -> void:
+        var center := size * 0.5
+        var radius := minf(size.x, size.y) * 0.38
+        var offset := (pointer - center).limit_length(radius)
+        var next_value := offset / maxf(radius, 1.0)
+        var magnitude := next_value.length()
+        if magnitude < 0.14:
+            next_value = Vector2.ZERO
+        else:
+            next_value = next_value.normalized() * clampf((magnitude - 0.14) / 0.86, 0.0, 1.0)
+        knob_offset = offset
+        _set_value(next_value)
+
+    func _set_value(next_value: Vector2) -> void:
+        value = next_value
+        if value == Vector2.ZERO:
+            knob_offset = Vector2.ZERO
+        queue_redraw()
+        vector_changed.emit(value)
+
+    func reset() -> void:
+        touch_index = -1
+        _set_value(Vector2.ZERO)
+
+    func _draw() -> void:
+        var center := size * 0.5
+        var radius := minf(size.x, size.y) * 0.38
+        draw_circle(center, radius + 8.0, Color(0.015, 0.035, 0.065, 0.28))
+        draw_circle(center, radius, Color(0.035, 0.085, 0.13, 0.62))
+        draw_arc(center, radius, 0.0, TAU, 64, Color(0.30, 0.72, 0.92, 0.72), 2.0, true)
+        draw_circle(center + knob_offset, radius * 0.38, Color(0.16, 0.62, 0.84, 0.92))
+        draw_arc(center + knob_offset, radius * 0.38, 0.0, TAU, 48, Color(0.78, 0.95, 1.0, 0.9), 2.0, true)
+
+var look_touch_index := -1
 var buttons: Dictionary = {}
+var movement_joystick: VirtualJoystick
 var move_actions := {
     "left": "ui_left",
     "right": "ui_right",
@@ -24,10 +86,7 @@ func _ready() -> void:
     if not DisplayServer.is_touchscreen_available():
         return
 
-    _create_button("left", "◀", true, func(): Input.action_press(move_actions["left"]), func(): Input.action_release(move_actions["left"]))
-    _create_button("right", "▶", true, func(): Input.action_press(move_actions["right"]), func(): Input.action_release(move_actions["right"]))
-    _create_button("up", "▲", true, func(): Input.action_press(move_actions["up"]), func(): Input.action_release(move_actions["up"]))
-    _create_button("down", "▼", true, func(): Input.action_press(move_actions["down"]), func(): Input.action_release(move_actions["down"]))
+    _create_joystick()
     _create_button("attack", "ATK", false, func(): attack_pressed.emit())
     _create_button("power", "POWER", false, func(): power_pressed.emit())
     _create_button("jump", "JUMP", false, func(): jump_pressed.emit())
@@ -39,6 +98,18 @@ func _ready() -> void:
 
     get_viewport().size_changed.connect(_layout_controls)
     _layout_controls()
+
+func _create_joystick() -> void:
+    movement_joystick = VirtualJoystick.new()
+    movement_joystick.name = "MovementJoystick"
+    movement_joystick.vector_changed.connect(_on_move_vector_changed)
+    add_child(movement_joystick)
+
+func _on_move_vector_changed(value: Vector2) -> void:
+    Input.action_press(move_actions["left"], maxf(-value.x, 0.0))
+    Input.action_press(move_actions["right"], maxf(value.x, 0.0))
+    Input.action_press(move_actions["up"], maxf(-value.y, 0.0))
+    Input.action_press(move_actions["down"], maxf(value.y, 0.0))
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
@@ -88,12 +159,13 @@ func _layout_controls() -> void:
     var gap := unit * 0.12
     var margin := maxf(12.0, unit * 0.22)
 
-    _place("left", Vector2(margin, -unit - margin), Vector2(unit, unit), false)
-    _place("right", Vector2(margin + unit * 2.0 + gap * 2.0, -unit - margin), Vector2(unit, unit), false)
-    _place("up", Vector2(margin + unit + gap, -unit * 2.0 - gap - margin), Vector2(unit, unit), false)
-    _place("down", Vector2(margin + unit + gap, -margin), Vector2(unit, unit), false)
-    _place("sprint", Vector2(margin, -unit * 2.0 - gap - margin), Vector2(unit, unit), false)
-    _place("talk", Vector2(margin + unit * 2.0 + gap * 2.0, -margin), Vector2(unit, unit), false)
+    if is_instance_valid(movement_joystick):
+        var stick_size := clampf(minf(viewport_size.x, viewport_size.y) * 0.245, 132.0, 164.0)
+        movement_joystick.position = Vector2(margin, viewport_size.y - stick_size - margin)
+        movement_joystick.size = Vector2(stick_size, stick_size)
+
+    _place("sprint", Vector2(margin + unit * 1.65, -unit * 2.0 - gap - margin), Vector2(unit, unit), false)
+    _place("talk", Vector2(margin + unit * 2.75 + gap * 2.0, -margin), Vector2(unit, unit), false)
 
     _place("attack", Vector2(-unit - margin, -unit - margin), Vector2(unit, unit), true)
     _place("power", Vector2(-unit * 2.0 - gap - margin, -unit * 2.0 - gap - margin), Vector2(unit, unit), true)
@@ -134,5 +206,7 @@ func _notification(what: int) -> void:
 func _release_all_movement() -> void:
     for action in move_actions.values():
         Input.action_release(action)
+    if is_instance_valid(movement_joystick):
+        movement_joystick.reset()
     sprint_changed.emit(false)
     look_touch_index = -1
