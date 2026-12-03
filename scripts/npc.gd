@@ -60,15 +60,18 @@ func _add_capsule(point: Vector3, radius: float, height: float, material: Materi
     mesh_instance.material_override = material
     add_child(mesh_instance)
 
-func _add_sphere(point: Vector3, size: Vector3, color: Color) -> void:
+func _add_sphere(point: Vector3, size: Vector3, appearance: Variant) -> void:
     var mesh_instance := MeshInstance3D.new()
     var mesh := SphereMesh.new()
     mesh_instance.mesh = mesh
     mesh_instance.position = point
     mesh_instance.scale = size * 2.0
-    var material := StandardMaterial3D.new()
-    material.albedo_color = color
-    mesh_instance.material_override = material
+    if appearance is Material:
+        mesh_instance.material_override = appearance
+    else:
+        var material := StandardMaterial3D.new()
+        material.albedo_color = appearance as Color
+        mesh_instance.material_override = material
     add_child(mesh_instance)
 
 func _build_labels() -> void:
