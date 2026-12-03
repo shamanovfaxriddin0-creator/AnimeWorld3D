@@ -200,14 +200,14 @@ func _make_boat() -> void:
     var boat := Node3D.new()
     boat.name = "StarterSailboat"
     boat.set_script(BOAT_SCRIPT)
-    boat.position = Vector3(42.0, -0.35, 4.0)
+    boat.position = Vector3(42.0, -1.85, 4.0)
     add_child(boat)
 
 func _make_sea_beast() -> void:
     var beast := Node3D.new()
     beast.name = "SeaBeast"
     beast.set_script(SEA_BEAST_SCRIPT)
-    beast.position = Vector3(58.0, -0.3, 20.0)
+    beast.position = Vector3(58.0, -1.85, 20.0)
     add_child(beast)
 
 func _make_hud() -> void:
