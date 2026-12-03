@@ -121,3 +121,6 @@ The server-side reward item allowlist includes the Sea Beast's `Sea Scale` drop 
 
 
 The Sea Beast now exposes network health and accepts the same host-validated enemy-damage flow as other enemy-group targets. In LAN sessions, its defeat reward (400 XP, 250 coins, one Sea Scale) is granted by the host to the peer credited with the defeating hit; health/defeat state is broadcast to clients. The Sea Beast's movement and target-selection AI are still locally simulated, so its full encounter is not yet server-authoritative.
+
+
+Sea Beast AI simulation now runs on the host in LAN multiplayer. The host periodically broadcasts its position and facing; clients interpolate toward that state and do not independently run target selection or attack logic. This is movement replication, not a full authoritative boat/remote-player targeting system: the host currently selects targets from its locally available player nodes, and remote boat occupancy is not yet replicated.
