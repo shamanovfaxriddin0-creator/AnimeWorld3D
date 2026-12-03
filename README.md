@@ -96,7 +96,7 @@ The current LAN prototype synchronizes player presence and movement. Standard Ra
 - The selected preset is saved locally; presets scale 3D resolution, anti-aliasing, and directional shadows to balance image quality, frame rate, and device heat.
 
 ## Android
-Install matching Godot export templates, Android SDK, and JDK, then configure an Android export preset. An APK has not been built yet; it must be compiled and tested after the prototype is validated.
+An Android debug-APK GitHub Actions workflow is available for manual runs and relevant project changes. If it succeeds, download the `AnimeWorld3D-Android-debug` artifact from that workflow run (retained for 7 days). This is a debug build, not a release-signed APK; install it on physical devices and complete the checks in [Build and Test](docs/BUILD_AND_TEST.md) before treating it as release-ready. No physical-device test report is claimed yet.
 
 
 ### Multiplayer packet validation
