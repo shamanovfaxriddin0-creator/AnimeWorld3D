@@ -255,6 +255,17 @@ func take_damage(amount: int) -> void:
     if health <= 0:
         _die()
 
+func get_network_health() -> int:
+    return health
+
+func apply_network_state(current_health: int, defeated: bool) -> void:
+    if is_dying:
+        return
+    health = clampi(current_health, 0, 500 if frost_variant else MAX_HEALTH)
+    _update_boss_hud()
+    if defeated:
+        _die(false)
+
 func _show_victory_ui() -> void:
     var layer := get_tree().current_scene
     if not is_instance_valid(layer):
@@ -289,19 +300,25 @@ func _show_victory_ui() -> void:
     loot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     stack.add_child(loot)
 
-func _die() -> void:
+func _die(grant_reward: bool = true) -> void:
+    if is_dying:
+        return
     is_dying = true
     velocity = Vector3.ZERO
     if is_instance_valid(boss_hud_layer):
         boss_hud_layer.visible = false
     _show_victory_ui()
-    if is_instance_valid(player):
-        if player.has_method("gain_xp"):
-            player.gain_xp(500 if frost_variant else 250)
-        if player.has_method("add_coins"):
-            player.add_coins(300 if frost_variant else 150)
-        if player.has_method("add_item"):
-            player.add_item("Frost Crown" if frost_variant else "Overlord Core", 1)
+    if grant_reward:
+        var reward_xp := 500 if frost_variant else 250
+        var reward_coins := 300 if frost_variant else 150
+        var reward_item := "Frost Crown" if frost_variant else "Overlord Core"
+        if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+            if is_instance_valid(player):
+                player.gain_xp(reward_xp)
+                player.add_coins(reward_coins)
+                player.add_item(reward_item, 1)
+        elif multiplayer.is_server():
+            NetworkManager.award_combat_reward(int(get_meta("last_hit_peer_id", 1)), reward_xp, reward_coins, reward_item)
     var tween := create_tween()
     tween.set_parallel(true)
     tween.tween_property(self, "scale", Vector3(0.1, 0.1, 0.1), 0.7)
