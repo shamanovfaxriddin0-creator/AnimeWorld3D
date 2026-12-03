@@ -13,6 +13,8 @@ var boss_damage_contributions: Dictionary = {}
 var enemy_hit_timestamps: Dictionary = {}
 var player_damage_timestamps: Dictionary = {}
 var peer_defeat_timestamps: Dictionary = {}
+var server_player_health: Dictionary = {}
+var server_player_max_health: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
 var peer_motion_samples: Dictionary = {}
 const MAX_WORLD_DISTANCE := 1000.0
@@ -106,6 +108,8 @@ func disconnect_game(show_status: bool = true) -> void:
     peer_state_sequences.clear()
     peer_motion_samples.clear()
     peer_defeat_timestamps.clear()
+    server_player_health.clear()
+    server_player_max_health.clear()
     player_damage_timestamps.clear()
     if show_status:
         status_changed.emit("Disconnected")
@@ -154,16 +158,27 @@ func _validate_remote_motion(peer_id: int, position: Vector3, facing: float) -> 
 func _validate_remote_health(peer_id: int, reported_health: int) -> int:
     var safe_health := clampi(reported_health, 0, 20000)
     var now_msec := Time.get_ticks_msec()
-    if safe_health <= 0:
-        if not peer_defeat_timestamps.has(peer_id):
-            peer_defeat_timestamps[peer_id] = now_msec
-        return 0
+    if not server_player_max_health.has(peer_id):
+        var initial_max := maxi(100, safe_health)
+        server_player_max_health[peer_id] = initial_max
+        server_player_health[peer_id] = safe_health
     if peer_defeat_timestamps.has(peer_id):
         var defeated_at := int(peer_defeat_timestamps[peer_id])
         if now_msec - defeated_at < NETWORK_RESPAWN_DELAY_MSEC:
+            server_player_health[peer_id] = 0
             return 0
         peer_defeat_timestamps.erase(peer_id)
-    return safe_health
+        server_player_health[peer_id] = int(server_player_max_health[peer_id])
+        return int(server_player_health[peer_id])
+    var authoritative_health := int(server_player_health.get(peer_id, safe_health))
+    if safe_health <= 0:
+        peer_defeat_timestamps[peer_id] = now_msec
+        server_player_health[peer_id] = 0
+        return 0
+    if safe_health < authoritative_health:
+        authoritative_health = safe_health
+    server_player_health[peer_id] = authoritative_health
+    return authoritative_health
 
 func _apply_remote_state(peer_id: int, position: Vector3, facing: float, player_health: int) -> void:
     if peer_id == multiplayer.get_unique_id():
@@ -284,13 +299,17 @@ func _server_apply_player_damage(peer_id: int, player_target: Node3D, attacker_n
         if player_target.has_method("take_damage"):
             player_target.take_damage(amount)
     elif multiplayer.get_peers().has(peer_id):
-        rpc_id(peer_id, "receive_player_damage", amount)
+        var current_health := maxi(0, int(server_player_health.get(peer_id, 100)) - amount)
+        server_player_health[peer_id] = current_health
+        if current_health <= 0 and not peer_defeat_timestamps.has(peer_id):
+            peer_defeat_timestamps[peer_id] = now_msec
+        rpc_id(peer_id, "receive_server_player_health", current_health)
 
 @rpc("authority", "call_remote", "reliable")
-func receive_player_damage(amount: int) -> void:
+func receive_server_player_health(current_health: int) -> void:
     var players := get_tree().get_nodes_in_group("players")
-    if not players.is_empty() and players[0].has_method("apply_server_damage"):
-        players[0].call("apply_server_damage", clampi(amount, 1, 50))
+    if not players.is_empty() and players[0].has_method("apply_server_health"):
+        players[0].call("apply_server_health", clampi(current_health, 0, 20000))
 
 func request_enemy_damage(enemy: Node3D, amount: int, attack_radius: float, front_dot: float) -> void:
     if not is_instance_valid(enemy) or amount <= 0:
@@ -439,6 +458,8 @@ func _on_peer_connected(peer_id: int) -> void:
 
 func _on_peer_disconnected(peer_id: int) -> void:
     peer_defeat_timestamps.erase(peer_id)
+    server_player_health.erase(peer_id)
+    server_player_max_health.erase(peer_id)
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
     for damage_key in player_damage_timestamps.keys():
