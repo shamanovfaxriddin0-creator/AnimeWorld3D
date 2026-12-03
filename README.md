@@ -1,1 +1,28 @@
 # AnimeWorld3D
+
+An original 3D anime-inspired action RPG prototype for Godot 4, targeting Android.
+
+## Prototype
+- Procedurally generated starter island, trees, and lighting
+- Third-person player controller (WASD / arrow keys)
+- Jump, basic attack, and an original elemental burst ability
+- ENet host/join networking foundation
+
+This is an original project inspired by the broad anime-adventure RPG genre. It does not use Blox Fruits branding, maps, models, artwork, or proprietary code.
+
+## Run
+1. Install Godot 4.3 or newer.
+2. Import this repository as a project.
+3. Press F5 to run.
+
+## Controls
+- WASD / arrow keys: move
+- Space: jump
+- Left mouse / J: attack
+- E: elemental burst
+
+## Multiplayer
+The network manager is only a connection foundation. Internet multiplayer still needs authoritative gameplay, player spawning/replication, and a reachable server.
+
+## Android
+Install matching Godot export templates, Android SDK, and JDK, then configure an Android export preset. An APK has not been built yet; it must be compiled and tested after the prototype is validated.
