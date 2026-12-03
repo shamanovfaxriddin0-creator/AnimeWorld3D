@@ -3,7 +3,7 @@
 An original 3D anime-inspired action RPG prototype for Godot 4, targeting Android.
 
 ## Prototype
-- Two explorable regions: tropical Starter Island and snowy Frost Island, connected by glowing travel portals
+- Four explorable regions: tropical Starter Island, snowy Frost Island, volcanic Volcano Island, and floating Sky Island, connected by glowing travel portals
 - A controllable wooden sailboat waits off Starter Island; approach and press F or mobile TALK to board, steer with the movement controls, and press F/TALK again to disembark
 - Ocean travel includes a roaming 420-HP Sea Beast that only hunts while the player is sailing; defeat it for 400 XP, 250 coins, and a Sea Scale
 - Frost Island features a snow-covered plateau, ice-pine forest, crystal formations, a frozen shrine, four tougher Frost Raiders, and the 500-HP Frost Emperor boss
@@ -32,7 +32,7 @@ An original 3D anime-inspired action RPG prototype for Godot 4, targeting Androi
 - Coin counter and inventory panel (press I), with usable Small Potions that restore 40 HP
 - Heavy Blade shop unlock (100 coins), weapon switching, and distinct damage/cooldown profiles
 - Raiders have a 35% chance to drop a Small Potion on defeat
-- Local progression save: level, XP, coins, health/energy, inventory, weapon unlock/equip state, and Overlord Nova unlock are saved every 10 seconds and when the app is paused or closed
+- Local progression save: level, XP, coins, health/energy, inventory, weapon unlock/equip state, and Overlord, Glacier, Fire, and Sky Nova unlocks are saved every 10 seconds and when the app is paused or closed
 - ENet multiplayer: in-game HOST/JOIN/LEAVE panel, up to 12 client slots, peer join/leave status, and smoothed remote-player position/facing/health labels
 - LAN connection flow: host starts the session on UDP port 24560; other devices join using the host device's local IP address
 
