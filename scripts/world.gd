@@ -7,6 +7,7 @@ const NPC_SCRIPT = preload("res://scripts/npc.gd")
 const PORTAL_SCRIPT = preload("res://scripts/portal.gd")
 const BOAT_SCRIPT = preload("res://scripts/boat.gd")
 const SEA_BEAST_SCRIPT = preload("res://scripts/sea_beast.gd")
+const FIRE_EMPEROR_SCRIPT = preload("res://scripts/fire_emperor.gd")
 
 func _ready() -> void:
     _make_lighting()
@@ -20,6 +21,9 @@ func _ready() -> void:
     _make_boss()
     _make_frost_raiders()
     _make_frost_boss()
+    _make_volcano_island()
+    _make_fire_raiders()
+    _make_fire_emperor()
     _make_boat()
     _make_sea_beast()
     _make_hud()
@@ -331,9 +335,140 @@ func _make_frost_island() -> void:
     shrine.material_override = shrine_material
     add_child(shrine)
 
+func _make_volcano_island() -> void:
+    var center := Vector3(200.0, 0.0, 0.0)
+    var island := StaticBody3D.new()
+    island.name = "VolcanoIsland"
+    island.position = center
+    add_child(island)
+
+    var ground := MeshInstance3D.new()
+    var ground_mesh := CylinderMesh.new()
+    ground_mesh.top_radius = 34.0
+    ground_mesh.bottom_radius = 39.0
+    ground_mesh.height = 4.0
+    ground.mesh = ground_mesh
+    ground.position.y = -2.0
+    var basalt := StandardMaterial3D.new()
+    basalt.albedo_color = Color(0.16, 0.12, 0.12)
+    basalt.roughness = 0.95
+    ground.material_override = basalt
+    island.add_child(ground)
+
+    var ground_collision := CollisionShape3D.new()
+    var ground_shape := CylinderShape3D.new()
+    ground_shape.radius = 34.0
+    ground_shape.height = 4.0
+    ground_collision.shape = ground_shape
+    ground_collision.position.y = -2.0
+    island.add_child(ground_collision)
+
+    var cone := MeshInstance3D.new()
+    var cone_mesh := CylinderMesh.new()
+    cone_mesh.top_radius = 2.0
+    cone_mesh.bottom_radius = 18.0
+    cone_mesh.height = 15.0
+    cone.mesh = cone_mesh
+    cone.position = Vector3(0, 7.5, -4.0)
+    var rock := StandardMaterial3D.new()
+    rock.albedo_color = Color(0.20, 0.105, 0.075)
+    rock.roughness = 1.0
+    cone.material_override = rock
+    island.add_child(cone)
+
+    var cone_collision := CollisionShape3D.new()
+    var cone_shape := CylinderShape3D.new()
+    cone_shape.radius = 18.0
+    cone_shape.height = 15.0
+    cone_collision.shape = cone_shape
+    cone_collision.position = Vector3(0, 7.5, -4.0)
+    island.add_child(cone_collision)
+
+    var crater := MeshInstance3D.new()
+    var crater_mesh := CylinderMesh.new()
+    crater_mesh.top_radius = 6.5
+    crater_mesh.bottom_radius = 6.5
+    crater_mesh.height = 0.5
+    crater.mesh = crater_mesh
+    crater.position = Vector3(0, 14.7, -4.0)
+    var lava := StandardMaterial3D.new()
+    lava.albedo_color = Color(1.0, 0.19, 0.015)
+    lava.emission_enabled = true
+    lava.emission = Color(1.0, 0.12, 0.005)
+    lava.roughness = 0.28
+    crater.material_override = lava
+    island.add_child(crater)
+
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 771903
+    for i in range(5):
+        var angle := TAU * float(i) / 5.0
+        var flow := MeshInstance3D.new()
+        var flow_mesh := CylinderMesh.new()
+        flow_mesh.top_radius = 0.55
+        flow_mesh.bottom_radius = 0.85
+        flow_mesh.height = 8.0
+        flow.mesh = flow_mesh
+        flow.position = Vector3(cos(angle) * 8.0, 4.2, -4.0 + sin(angle) * 8.0)
+        flow.rotation.z = cos(angle) * 0.42
+        flow.rotation.x = sin(angle) * 0.42
+        flow.material_override = lava
+        island.add_child(flow)
+
+    for i in range(16):
+        var angle := rng.randf_range(0.0, TAU)
+        var distance := rng.randf_range(20.0, 30.0)
+        var pillar := MeshInstance3D.new()
+        var pillar_mesh := PrismMesh.new()
+        pillar_mesh.size = Vector3(rng.randf_range(1.0, 2.0), rng.randf_range(2.0, 5.0), 1.4)
+        pillar.mesh = pillar_mesh
+        pillar.position = Vector3(cos(angle) * distance, pillar_mesh.size.y * 0.5, sin(angle) * distance)
+        pillar.rotation.y = rng.randf_range(0.0, TAU)
+        pillar.material_override = rock
+        island.add_child(pillar)
+
+    var altar := MeshInstance3D.new()
+    var altar_mesh := CylinderMesh.new()
+    altar_mesh.top_radius = 2.8
+    altar_mesh.bottom_radius = 3.2
+    altar_mesh.height = 0.7
+    altar.mesh = altar_mesh
+    altar.position = Vector3(0, 0.35, 17.0)
+    var altar_material := StandardMaterial3D.new()
+    altar_material.albedo_color = Color(0.46, 0.13, 0.055)
+    altar_material.emission_enabled = true
+    altar_material.emission = Color(0.55, 0.08, 0.015)
+    altar.material_override = altar_material
+    island.add_child(altar)
+
+func _make_fire_raiders() -> void:
+    var spawn_points := [
+        Vector3(184.0, 1.2, 8.0),
+        Vector3(216.0, 1.2, 8.0),
+        Vector3(184.0, 1.2, 23.0),
+        Vector3(216.0, 1.2, 23.0),
+        Vector3(200.0, 1.2, 27.0)
+    ]
+    for i in range(spawn_points.size()):
+        var enemy := CharacterBody3D.new()
+        enemy.name = "EmberRaider_%d" % (i + 1)
+        enemy.set_script(ENEMY_SCRIPT)
+        enemy.fire_variant = true
+        enemy.position = spawn_points[i]
+        add_child(enemy)
+
+func _make_fire_emperor() -> void:
+    var boss := CharacterBody3D.new()
+    boss.name = "FireEmperor"
+    boss.set_script(FIRE_EMPEROR_SCRIPT)
+    boss.position = Vector3(200.0, 0.0, -17.0)
+    add_child(boss)
+
 func _make_travel_portals() -> void:
     _spawn_portal(Vector3(30.0, 0.0, 0.0), Vector3(74.0, 1.5, 0.0), "Frost Island")
     _spawn_portal(Vector3(70.0, 0.0, 0.0), Vector3(34.0, 1.5, 0.0), "Starter Island")
+    _spawn_portal(Vector3(130.0, 0.0, 0.0), Vector3(174.0, 1.5, 0.0), "Volcano Island")
+    _spawn_portal(Vector3(170.0, 0.0, 0.0), Vector3(126.0, 1.5, 0.0), "Frost Island")
 
 func _spawn_portal(point: Vector3, destination: Vector3, destination_name: String) -> void:
     var portal := Area3D.new()
