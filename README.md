@@ -157,6 +157,8 @@ The shared inventory grant method now accepts only the existing game-item allowl
 
 Ability unlock requests are additionally rate-limited per connected peer (350 ms between attempts) to reduce reliable-RPC spam; the limiter is cleared when that peer disconnects.
 
+Elemental Nova activation requests are also checked by the host: only session-unlocked abilities are accepted, damage/radius/cooldown values come from a fixed server allowlist, and each peer has an independent server cooldown. Remote clients request one ability activation instead of submitting per-enemy damage values. Energy is still locally tracked on clients and is not yet fully server-authoritative.
+
 ### Host-authoritative ability unlocks
 
 Remote LAN clients now request Overlord Nova, Glacier Nova, Fire Nova, and Sky Nova unlocks through a reliable host RPC. The host checks the exact core/crown required for each ability against that player's session item ledger, which is populated only by host-issued combat drops. The host consumes the item and records a one-time unlock before notifying the client. Client-side ability and inventory state changes only after a response from the host. Session item and unlock ledgers are cleared on disconnect; locally saved pre-session cores/crowns are not trusted for remote multiplayer unlocks. Offline play and the host retain local unlock behavior. Persistent server-owned profiles remain future work.
