@@ -26,6 +26,7 @@ var dash_timer := 0.0
 var dash_cooldown := 0.0
 var dash_direction := Vector3.ZERO
 var sprinting := false
+var mobile_sprinting := false
 var energy_fraction := 0.0
 var combo_window := 0.0
 var combo_step := 0
@@ -208,9 +209,7 @@ func _physics_process(delta: float) -> void:
         _sky_nova()
     if _key_just_pressed(KEY_G):
         _summon_ice_dragon()
-    sprinting = Input.is_key_pressed(KEY_SHIFT) or sprinting
-    if _key_just_released(KEY_SHIFT):
-        sprinting = false
+    sprinting = Input.is_key_pressed(KEY_SHIFT) or mobile_sprinting
     if _key_just_pressed(KEY_Q):
         _dash()
 
@@ -315,7 +314,8 @@ func _jump() -> void:
         velocity.y = JUMP_SPEED
 
 func _set_sprinting(active: bool) -> void:
-    sprinting = active
+    mobile_sprinting = active
+    sprinting = Input.is_key_pressed(KEY_SHIFT) or mobile_sprinting
 
 func _dash() -> void:
     if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and not multiplayer.is_server():
