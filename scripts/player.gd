@@ -17,6 +17,7 @@ var coins := 0
 var inventory := {"Small Potion": 2}
 var inventory_panel: PanelContainer
 var inventory_label: Label
+var potion_button: Button
 var xp_bar: ProgressBar
 var mobile_controls: CanvasLayer
 var health_bar: ProgressBar
@@ -247,6 +248,18 @@ func add_coins(amount: int) -> void:
     coins += amount
     _update_status_hud()
 
+func use_small_potion() -> void:
+    var count := int(inventory.get("Small Potion", 0))
+    if count <= 0 or health >= max_health:
+        return
+    inventory["Small Potion"] = count - 1
+    health = mini(max_health, health + 40)
+    if int(inventory["Small Potion"]) <= 0:
+        inventory.erase("Small Potion")
+    _refresh_inventory_ui()
+    _update_status_hud()
+    print("Small Potion used. HP: ", health)
+
 func add_item(item_name: String, amount: int = 1) -> void:
     if amount <= 0:
         return
@@ -266,6 +279,8 @@ func _refresh_inventory_ui() -> void:
     if inventory.size() == 0:
         lines.append("Empty")
     inventory_label.text = "\n".join(lines)
+    if is_instance_valid(potion_button):
+        potion_button.disabled = int(inventory.get("Small Potion", 0)) <= 0 or health >= max_health
 
 func take_damage(amount: int) -> void:
     health = maxi(0, health - amount)
@@ -332,7 +347,13 @@ func _build_status_hud() -> void:
     inventory_panel.visible = false
     layer.add_child(inventory_panel)
     inventory_label = Label.new()
-    inventory_panel.add_child(inventory_label)
+    var inventory_stack := VBoxContainer.new()
+    inventory_panel.add_child(inventory_stack)
+    inventory_stack.add_child(inventory_label)
+    potion_button = Button.new()
+    potion_button.text = "USE SMALL POTION (+40 HP)"
+    potion_button.pressed.connect(use_small_potion)
+    inventory_stack.add_child(potion_button)
 
 func _update_status_hud() -> void:
     if is_instance_valid(health_bar):
@@ -346,6 +367,8 @@ func _update_status_hud() -> void:
     if is_instance_valid(xp_bar):
         xp_bar.max_value = _xp_to_next_level()
         xp_bar.value = xp
+    if is_instance_valid(potion_button):
+        potion_button.disabled = int(inventory.get("Small Potion", 0)) <= 0 or health >= max_health
 
 func _spawn_attack_effect() -> void:
     var slash := MeshInstance3D.new()
