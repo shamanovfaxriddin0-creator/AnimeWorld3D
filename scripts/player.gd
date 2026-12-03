@@ -8,7 +8,16 @@ const MOBILE_CONTROLS = preload("res://scripts/mobile_controls.gd")
 var attack_timer := 0.0
 var power_timer := 0.0
 var energy := 100
+var max_energy := 100
 var health := 100
+var max_health := 100
+var level := 1
+var xp := 0
+var coins := 0
+var inventory := {"Small Potion": 2}
+var inventory_panel: PanelContainer
+var inventory_label: Label
+var xp_bar: ProgressBar
 var mobile_controls: CanvasLayer
 var health_bar: ProgressBar
 var energy_bar: ProgressBar
@@ -25,6 +34,7 @@ func _ready() -> void:
     _build_camera()
     _build_mobile_controls()
     _build_status_hud()
+    _refresh_inventory_ui()
 
 func _physics_process(delta: float) -> void:
     attack_timer = maxf(0.0, attack_timer - delta)
@@ -57,6 +67,8 @@ func _physics_process(delta: float) -> void:
         _basic_attack()
     if Input.is_key_pressed(KEY_E):
         _elemental_burst()
+    if Input.is_key_just_pressed(KEY_I):
+        _toggle_inventory()
 
     move_and_slide()
 
@@ -210,6 +222,51 @@ func _damage_enemies(amount: int, radius: float, front_dot: float) -> void:
         if enemy.has_method("take_damage"):
             enemy.take_damage(amount)
 
+func gain_xp(amount: int) -> void:
+    if amount <= 0:
+        return
+    xp += amount
+    var required := _xp_to_next_level()
+    while xp >= required:
+        xp -= required
+        level += 1
+        max_health += 15
+        max_energy += 10
+        health = max_health
+        energy = max_energy
+        print("LEVEL UP! Level ", level)
+        required = _xp_to_next_level()
+    _update_status_hud()
+
+func _xp_to_next_level() -> int:
+    return 100 + (level - 1) * 50
+
+func add_coins(amount: int) -> void:
+    if amount <= 0:
+        return
+    coins += amount
+    _update_status_hud()
+
+func add_item(item_name: String, amount: int = 1) -> void:
+    if amount <= 0:
+        return
+    inventory[item_name] = int(inventory.get(item_name, 0)) + amount
+    _refresh_inventory_ui()
+
+func _toggle_inventory() -> void:
+    if is_instance_valid(inventory_panel):
+        inventory_panel.visible = not inventory_panel.visible
+
+func _refresh_inventory_ui() -> void:
+    if not is_instance_valid(inventory_label):
+        return
+    var lines := ["INVENTORY"]
+    for item_name in inventory.keys():
+        lines.append("%s  x%d" % [item_name, int(inventory[item_name])])
+    if inventory.size() == 0:
+        lines.append("Empty")
+    inventory_label.text = "\n".join(lines)
+
 func take_damage(amount: int) -> void:
     health = maxi(0, health - amount)
     print("Player HP: ", health)
@@ -223,7 +280,7 @@ func _build_status_hud() -> void:
 
     var panel := PanelContainer.new()
     panel.position = Vector2(20, 54)
-    panel.custom_minimum_size = Vector2(220, 76)
+    panel.custom_minimum_size = Vector2(240, 112)
     layer.add_child(panel)
 
     var stack := VBoxContainer.new()
@@ -237,14 +294,14 @@ func _build_status_hud() -> void:
 
     health_bar = ProgressBar.new()
     health_bar.custom_minimum_size = Vector2(200, 16)
-    health_bar.max_value = 100
+    health_bar.max_value = max_health
     health_bar.value = health
     health_bar.show_percentage = false
     stack.add_child(health_bar)
 
     energy_bar = ProgressBar.new()
     energy_bar.custom_minimum_size = Vector2(200, 12)
-    energy_bar.max_value = 100
+    energy_bar.max_value = max_energy
     energy_bar.value = energy
     energy_bar.show_percentage = false
     stack.add_child(energy_bar)
@@ -253,15 +310,42 @@ func _build_status_hud() -> void:
     status_label.text = "HP 100  |  ENERGY 100"
     status_label.add_theme_font_size_override("font_size", 12)
     layer.add_child(status_label)
-    status_label.position = Vector2(24, 138)
+    status_label.position = Vector2(24, 170)
+
+    xp_bar = ProgressBar.new()
+    xp_bar.position = Vector2(20, 194)
+    xp_bar.custom_minimum_size = Vector2(240, 12)
+    xp_bar.max_value = _xp_to_next_level()
+    xp_bar.value = xp
+    xp_bar.show_percentage = false
+    layer.add_child(xp_bar)
+
+    var inventory_button := Button.new()
+    inventory_button.text = "INVENTORY [I]"
+    inventory_button.position = Vector2(20, 216)
+    inventory_button.pressed.connect(_toggle_inventory)
+    layer.add_child(inventory_button)
+
+    inventory_panel = PanelContainer.new()
+    inventory_panel.position = Vector2(20, 260)
+    inventory_panel.custom_minimum_size = Vector2(220, 130)
+    inventory_panel.visible = false
+    layer.add_child(inventory_panel)
+    inventory_label = Label.new()
+    inventory_panel.add_child(inventory_label)
 
 func _update_status_hud() -> void:
     if is_instance_valid(health_bar):
+        health_bar.max_value = max_health
         health_bar.value = health
     if is_instance_valid(energy_bar):
+        energy_bar.max_value = max_energy
         energy_bar.value = energy
     if is_instance_valid(status_label):
-        status_label.text = "HP %d  |  ENERGY %d" % [health, energy]
+        status_label.text = "LV %d  |  HP %d/%d  |  EN %d/%d  |  COINS %d" % [level, health, max_health, energy, max_energy, coins]
+    if is_instance_valid(xp_bar):
+        xp_bar.max_value = _xp_to_next_level()
+        xp_bar.value = xp
 
 func _spawn_attack_effect() -> void:
     var slash := MeshInstance3D.new()
