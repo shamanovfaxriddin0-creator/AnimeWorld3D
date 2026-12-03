@@ -22,6 +22,7 @@ var server_session_items: Dictionary = {}
 var server_session_unlocks: Dictionary = {}
 var ability_unlock_request_timestamps: Dictionary = {}
 var server_ability_cooldowns: Dictionary = {}
+var server_session_energy: Dictionary = {}
 var server_heavy_blade_unlocked: Dictionary = {}
 var peer_state_sequences: Dictionary = {}
 var peer_motion_samples: Dictionary = {}
@@ -715,23 +716,28 @@ func server_request_elemental_ability(ability_name: String) -> void:
     var damage := 0
     var radius := 0.0
     var cooldown := 0.0
+    var energy_cost := 0
     match ability_name:
         "overlord_nova_unlocked":
             damage = 70
             radius = 8.0
             cooldown = 12.0
+            energy_cost = 40
         "frost_nova_unlocked":
             damage = 95
             radius = 8.0
             cooldown = 14.0
+            energy_cost = 45
         "fire_nova_unlocked":
             damage = 115
             radius = 9.0
             cooldown = 15.0
+            energy_cost = 50
         "sky_nova_unlocked":
             damage = 135
             radius = 10.0
             cooldown = 17.0
+            energy_cost = 60
         _:
             return
     var peer_unlocks: Dictionary = server_session_unlocks.get(sender_id, {})
@@ -745,13 +751,33 @@ func server_request_elemental_ability(ability_name: String) -> void:
     var attacker := remote_players.get(sender_id) as Node3D
     if not is_instance_valid(attacker):
         return
+    var energy_state: Dictionary = server_session_energy.get(sender_id, {"energy": 100, "updated_at": now_msec})
+    var elapsed := clampf(float(now_msec - int(energy_state.get("updated_at", now_msec))) / 1000.0, 0.0, 10.0)
+    var current_energy := mini(100, int(energy_state.get("energy", 100)) + int(floor(elapsed * 16.0)))
+    if current_energy < energy_cost:
+        server_session_energy[sender_id] = {"energy": current_energy, "updated_at": now_msec}
+        rpc_id(sender_id, "receive_server_energy", current_energy)
+        return
+    current_energy -= energy_cost
+    server_session_energy[sender_id] = {"energy": current_energy, "updated_at": now_msec}
     server_ability_cooldowns[cooldown_key] = now_msec + int(cooldown * 1000.0)
+    rpc_id(sender_id, "receive_server_energy", current_energy)
     for enemy in get_tree().get_nodes_in_group("enemies"):
         if not is_instance_valid(enemy) or not enemy.has_method("take_damage"):
             continue
         if enemy.global_position.distance_to(attacker.global_position) > radius:
             continue
         _server_apply_enemy_damage(sender_id, String(enemy.name), damage, radius, -1.0, attacker.global_position, attacker.rotation.y)
+
+@rpc("authority", "call_remote", "reliable")
+func receive_server_energy(current_energy: int) -> void:
+    if multiplayer.is_server() or multiplayer.get_remote_sender_id() != 1:
+        return
+    var players := get_tree().get_nodes_in_group("players")
+    if players.is_empty() or not is_instance_valid(players[0]):
+        return
+    if players[0].has_method("apply_server_energy"):
+        players[0].call("apply_server_energy", clampi(current_energy, 0, 100))
 
 @rpc("any_peer", "call_remote", "reliable")
 func server_request_heavy_blade_purchase() -> void:
@@ -814,6 +840,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
     server_session_unlocks.erase(peer_id)
     ability_unlock_request_timestamps.erase(peer_id)
     server_ability_cooldowns.erase(peer_id)
+    server_session_energy.erase(peer_id)
     server_heavy_blade_unlocked.erase(peer_id)
     peer_state_sequences.erase(peer_id)
     peer_motion_samples.erase(peer_id)
