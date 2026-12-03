@@ -218,18 +218,18 @@ func _physics_process(delta: float) -> void:
         move_and_slide()
 
 func _key_just_pressed(keycode: int) -> bool:
-	var key_name := str(keycode)
-	var pressed := Input.is_key_pressed(keycode)
-	var was_pressed: bool = _key_states.get(key_name, false)
-	_key_states[key_name] = pressed
-	return pressed and not was_pressed
+    var key_name := str(keycode)
+    var pressed := Input.is_key_pressed(keycode)
+    var was_pressed: bool = _key_states.get(key_name, false)
+    _key_states[key_name] = pressed
+    return pressed and not was_pressed
 
 func _key_just_released(keycode: int) -> bool:
-	var key_name := str(keycode)
-	var pressed := Input.is_key_pressed(keycode)
-	var was_pressed: bool = _key_states.get(key_name, false)
-	_key_states[key_name] = pressed
-	return was_pressed and not pressed
+    var key_name := str(keycode)
+    var pressed := Input.is_key_pressed(keycode)
+    var was_pressed: bool = _key_states.get(key_name, false)
+    _key_states[key_name] = pressed
+    return was_pressed and not pressed
 
 func _build_mobile_controls() -> void:
     mobile_controls = MOBILE_CONTROLS.new()
