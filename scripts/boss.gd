@@ -188,12 +188,11 @@ func _melee_attack() -> void:
     _play_melee_windup()
 
 func _execute_melee_attack() -> void:
-    if not is_instance_valid(player) or not player.has_method("take_damage"):
-        return
-    var offset := player.global_position - global_position
-    offset.y = 0.0
-    if offset.length() <= 4.0:
-        NetworkManager.request_player_damage(player, self, 22 if frost_variant else 16, 4.0)
+    if is_instance_valid(player) and player.has_method("take_damage"):
+        var offset := player.global_position - global_position
+        offset.y = 0.0
+        if offset.length() <= 4.0:
+            NetworkManager.request_player_damage(player, self, 22 if frost_variant else 16, 4.0)
     _play_attack_motion()
 
 func _play_melee_windup() -> void:
