@@ -65,7 +65,7 @@ func _physics_process(delta: float) -> void:
     _animate_enemy(moving)
 
 func take_damage(amount: int) -> void:
-    if is_dying:
+    if is_dying or amount <= 0:
         return
     health = maxi(0, health - amount)
     _update_health_bar()
@@ -179,18 +179,37 @@ func _play_attack_motion() -> void:
     tween.tween_property(right_arm, "rotation:x", -1.15, 0.12)
     tween.tween_property(right_arm, "rotation:x", 0.0, 0.20)
 
-func _die() -> void:
+func get_network_health() -> int:
+    return health
+
+func apply_network_state(current_health: int, defeated: bool) -> void:
+    if is_dying:
+        return
+    health = clampi(current_health, 0, 125)
+    _update_health_bar()
+    if defeated:
+        _die(false)
+
+func _die(grant_reward: bool = true) -> void:
+    if is_dying:
+        return
     is_dying = true
     velocity = Vector3.ZERO
-    if is_instance_valid(player):
-        if player.has_method("on_raider_defeated"):
-            player.on_raider_defeated()
-        if player.has_method("gain_xp"):
-            player.gain_xp(25)
-        if player.has_method("add_coins"):
-            player.add_coins(5)
-        if randf() < 0.35 and player.has_method("add_item"):
-            player.add_item("Small Potion", 1)
+    if grant_reward:
+        if multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
+            if is_instance_valid(player):
+                if player.has_method("on_raider_defeated"):
+                    player.on_raider_defeated()
+                if player.has_method("gain_xp"):
+                    player.gain_xp(25)
+                if player.has_method("add_coins"):
+                    player.add_coins(5)
+                if randf() < 0.35 and player.has_method("add_item"):
+                    player.add_item("Small Potion", 1)
+        elif multiplayer.is_server():
+            var reward_peer := int(get_meta("last_hit_peer_id", 1))
+            var potion := "Small Potion" if randf() < 0.35 else ""
+            NetworkManager.award_combat_reward(reward_peer, 25, 5, potion)
     var tween := create_tween()
     tween.set_parallel(true)
     tween.tween_property(self, "scale", Vector3(0.1, 0.1, 0.1), 0.28)
